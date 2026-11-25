@@ -1,0 +1,99 @@
+/* Login Page Styles */
+
+body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 50%, #e0f2fe 100%);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.login-container {
+    border: none;
+    border-radius: 1rem;
+    background-color: #ffffff;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1) !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.login-container:hover {
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.14) !important;
+}
+
+.logo h1 {
+    font-size: 2.75rem;
+    margin-bottom: 0.25rem;
+}
+
+.logo h2 {
+    font-weight: 700;
+    font-size: 1.5rem;
+    color: #1e293b;
+    margin-bottom: 0.25rem;
+}
+
+.logo p {
+    font-size: 0.9rem;
+    margin-bottom: 0;
+}
+
+.form-label {
+    font-weight: 600;
+    color: #334155;
+    font-size: 0.9rem;
+}
+
+.form-control {
+    border-radius: 0.5rem;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid #cbd5e1;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.form-control:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.18);
+}
+
+.input-group .form-control {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+#togglePassword {
+    border-top-right-radius: 0.5rem;
+    border-bottom-right-radius: 0.5rem;
+    border-color: #cbd5e1;
+    color: #475569;
+    font-size: 0.85rem;
+}
+
+#togglePassword:hover {
+    background-color: #f1f5f9;
+    color: #0f172a;
+}
+
+#loginButton {
+    border-radius: 0.5rem;
+    padding: 0.65rem 1rem;
+    font-weight: 600;
+    background-color: #2563eb;
+    border-color: #2563eb;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+#loginButton:hover:not(:disabled) {
+    background-color: #1d4ed8;
+    border-color: #1d4ed8;
+}
+
+#loginButton:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+#message {
+    font-size: 0.9rem;
+    min-height: 1.25rem;
+}
+
+footer {
+    font-size: 0.8rem;
+}

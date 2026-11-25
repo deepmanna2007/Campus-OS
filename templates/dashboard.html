@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus OS — College Automation &amp; Academic Management System</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+          rel="stylesheet">
+
+    <!-- Dashboard CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+
+<body>
+
+<!-- ================= HEADER / NAVBAR ================= -->
+<header class="site-header sticky-top">
+    <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="#home">
+                <i class="bi bi-mortarboard-fill brand-icon"></i>
+                <span class="brand-text">Campus <strong>OS</strong></span>
+            </a>
+
+            <button class="navbar-toggler"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#mainNavbar"
+                    aria-controls="mainNavbar"
+                    aria-expanded="false"
+                    aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="mainNavbar">
+                <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-2">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#home">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#about">About</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#features">Features</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#contact">Contact Us</a>
+                    </li>
+                </ul>
+
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{{ url_for('login') }}" class="btn btn-primary px-4 fw-semibold">
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Login
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+</header>
+
+<!-- ================= MAIN BODY ================= -->
+<main>
+
+    <!-- 1. HOME / HERO SECTION -->
+    <section id="home" class="hero-section">
+        <div class="container">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-6">
+                    <span class="section-badge">College Automation &amp; Academic Management System</span>
+                    <h1 class="hero-title mt-3 mb-3">
+                        One Unified Platform for Your Entire Engineering College
+                    </h1>
+                    <p class="hero-subtitle mb-4">
+                        Campus OS connects Administrators, Faculty, and Students in a single
+                        structured portal—simplifying attendance, schedules, study materials,
+                        assignments, notices, and exam records.
+                    </p>
+                    <div class="d-flex flex-wrap gap-3">
+                        <a href="#features" class="btn btn-primary btn-lg px-4">
+                            Explore Features
+                        </a>
+                        <a href="#about" class="btn btn-outline-secondary btn-lg px-4">
+                            Learn More
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="portal-overview-card card border shadow-sm">
+                        <div class="card-header bg-white py-3 px-4 border-bottom">
+                            <h2 class="h6 mb-0 fw-bold text-uppercase text-muted">
+                                Role-Based Portals
+                            </h2>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            <div class="list-group-item p-4 d-flex align-items-center justify-content-between gap-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="role-icon-box role-admin">
+                                        <i class="bi bi-person-workspace"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="h6 mb-1 fw-bold">Admin Portal</h3>
+                                        <p class="small text-muted mb-0">Manage. Organize. Lead.</p>
+                                    </div>
+                                </div>
+                                <a href="#features"
+                                   class="btn btn-sm btn-outline-primary role-jump"
+                                   data-role="admin">View Features</a>
+                            </div>
+
+                            <div class="list-group-item p-4 d-flex align-items-center justify-content-between gap-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="role-icon-box role-faculty">
+                                        <i class="bi bi-person-video3"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="h6 mb-1 fw-bold">Faculty Portal</h3>
+                                        <p class="small text-muted mb-0">Teach. Guide. Inspire.</p>
+                                    </div>
+                                </div>
+                                <a href="#features"
+                                   class="btn btn-sm btn-outline-primary role-jump"
+                                   data-role="faculty">View Features</a>
+                            </div>
+
+                            <div class="list-group-item p-4 d-flex align-items-center justify-content-between gap-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="role-icon-box role-student">
+                                        <i class="bi bi-backpack-fill"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="h6 mb-1 fw-bold">Student Portal</h3>
+                                        <p class="small text-muted mb-0">Learn. Track. Achieve.</p>
+                                    </div>
+                                </div>
+                                <a href="#features"
+                                   class="btn btn-sm btn-outline-primary role-jump"
+                                   data-role="student">View Features</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. ABOUT SECTION -->
+    <section id="about" class="section-padding bg-light-section">
+        <div class="container">
+            <div class="section-header text-center mx-auto mb-5">
+                <span class="section-badge">About Campus OS</span>
+                <h2 class="section-title mt-2">Built for Smarter College Administration</h2>
+                <p class="section-desc">
+                    Designed to replace scattered spreadsheets and manual noticeboards with a
+                    reliable, role-based academic scheduling and management system.
+                </p>
+            </div>
+
+            <div class="row g-4">
+                <!-- Why for Admin -->
+                <div class="col-md-4">
+                    <div class="about-card card h-100 border">
+                        <div class="card-body p-4">
+                            <div class="role-icon-box role-admin mb-3">
+                                <i class="bi bi-shield-check"></i>
+                            </div>
+                            <span class="role-kicker text-primary">Admin Power &bull; Total Control</span>
+                            <h3 class="h5 fw-bold mt-1 mb-3">Why for Admin?</h3>
+                            <ul class="check-list">
+                                <li><i class="bi bi-check-circle-fill"></i> Complete academic control</li>
+                                <li><i class="bi bi-check-circle-fill"></i> Manage users and resources easily</li>
+                                <li><i class="bi bi-check-circle-fill"></i> Keep the college organized</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Why for Faculty -->
+                <div class="col-md-4">
+                    <div class="about-card card h-100 border">
+                        <div class="card-body p-4">
+                            <div class="role-icon-box role-faculty mb-3">
+                                <i class="bi bi-journal-bookmark-fill"></i>
+                            </div>
+                            <span class="role-kicker text-success">Teach. Guide. Inspire.</span>
+                            <h3 class="h5 fw-bold mt-1 mb-3">Why for Faculty?</h3>
+                            <ul class="check-list">
+                                <li><i class="bi bi-check-circle-fill"></i> Simplify academic management</li>
+                                <li><i class="bi bi-check-circle-fill"></i> Share resources easily</li>
+                                <li><i class="bi bi-check-circle-fill"></i> Track student progress</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Why for Students -->
+                <div class="col-md-4">
+                    <div class="about-card card h-100 border">
+                        <div class="card-body p-4">
+                            <div class="role-icon-box role-student mb-3">
+                                <i class="bi bi-mortarboard-fill"></i>
+                            </div>
+                            <span class="role-kicker text-purple">Learn. Track. Achieve.</span>
+                            <h3 class="h5 fw-bold mt-1 mb-3">Why for Students?</h3>
+                            <ul class="check-list">
+                                <li><i class="bi bi-check-circle-fill"></i> Access academic resources</li>
+                                <li><i class="bi bi-check-circle-fill"></i> Stay updated with notices</li>
+                                <li><i class="bi bi-check-circle-fill"></i> Track your performance</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. FEATURES SECTION -->
+    <section id="features" class="section-padding">
+        <div class="container">
+            <div class="section-header text-center mx-auto mb-4">
+                <span class="section-badge">Key Features</span>
+                <h2 class="section-title mt-2">Dedicated Dashboards for Every Role</h2>
+                <p class="section-desc">
+                    Select a role below to explore the tools available after logging into Campus OS.
+                </p>
+            </div>
+
+            <!-- Role Switcher Tabs -->
+            <div class="d-flex justify-content-center mb-4">
+                <div class="role-tabs btn-group" role="tablist" aria-label="Role features">
+                    <button type="button"
+                            class="btn role-tab-btn active"
+                            data-role="admin"
+                            role="tab"
+                            aria-selected="true"
+                            aria-controls="panel-admin">
+                        <i class="bi bi-person-workspace me-1"></i> Admin Dashboard
+                    </button>
+                    <button type="button"
+                            class="btn role-tab-btn"
+                            data-role="faculty"
+                            role="tab"
+                            aria-selected="false"
+                            aria-controls="panel-faculty">
+                        <i class="bi bi-person-video3 me-1"></i> Faculty Dashboard
+                    </button>
+                    <button type="button"
+                            class="btn role-tab-btn"
+                            data-role="student"
+                            role="tab"
+                            aria-selected="false"
+                            aria-controls="panel-student">
+                        <i class="bi bi-backpack-fill me-1"></i> Student Dashboard
+                    </button>
+                </div>
+            </div>
+
+            <!-- ADMIN FEATURES PANEL -->
+            <div id="panel-admin" class="feature-panel active" role="tabpanel">
+                <div class="panel-intro mb-4 p-3 rounded border bg-light">
+                    <h3 class="h5 fw-bold mb-1">Admin Dashboard</h3>
+                    <p class="text-muted small mb-0">Manage. Organize. Lead. &mdash; Complete control over departments, schedules, and users.</p>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-people-fill"></i>
+                            <h4>Faculty Management</h4>
+                            <p>Add, update, and organize faculty profiles and assignments.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-mortarboard-fill"></i>
+                            <h4>Student Management</h4>
+                            <p>Maintain student records across departments, years, and semesters.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-building-fill"></i>
+                            <h4>Department Management</h4>
+                            <p>Configure engineering departments and academic structures.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-calendar3"></i>
+                            <h4>Classroom Management</h4>
+                            <p>Allocate lecture halls and labs without scheduling conflicts.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-calendar-week"></i>
+                            <h4>Routine &amp; Exam Schedule</h4>
+                            <p>Create and publish class routines and examination timetables.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-clipboard-check"></i>
+                            <h4>Attendance Overview</h4>
+                            <p>Monitor institution-wide attendance trends and summaries.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-megaphone-fill"></i>
+                            <h4>Notice Management</h4>
+                            <p>Publish and manage official college-wide announcements.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-bar-chart-line-fill"></i>
+                            <h4>Reports &amp; Analytics</h4>
+                            <p>Review structured academic reports and key metrics.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FACULTY FEATURES PANEL -->
+            <div id="panel-faculty" class="feature-panel" role="tabpanel" hidden>
+                <div class="panel-intro mb-4 p-3 rounded border bg-light">
+                    <h3 class="h5 fw-bold mb-1">Faculty Dashboard</h3>
+                    <p class="text-muted small mb-0">Manage Your Academic Activities &mdash; Attendance, assignments, notes, and class notices.</p>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-people-fill"></i>
+                            <h4>Take &amp; View Attendance</h4>
+                            <p>Record daily class attendance and review student presence.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-file-earmark-plus-fill"></i>
+                            <h4>Create Assignments</h4>
+                            <p>Post coursework and deadlines directly to your classes.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-cloud-arrow-up-fill"></i>
+                            <h4>Upload Notes &amp; Study Materials</h4>
+                            <p>Share lecture slides, PDFs, and reference resources.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-file-text-fill"></i>
+                            <h4>View Submissions</h4>
+                            <p>Inspect and evaluate submitted student assignments.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-bell-fill"></i>
+                            <h4>Publish Notices for Your Classes</h4>
+                            <p>Send targeted updates and reminders to specific batches.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-calendar-week"></i>
+                            <h4>View Class &amp; Exam Routine</h4>
+                            <p>Check your teaching timetable and invigilation schedule.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-person-fill"></i>
+                            <h4>View Student Details</h4>
+                            <p>Access enrolled student information for your courses.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-person-gear"></i>
+                            <h4>Update Profile (Photo Only)</h4>
+                            <p>Keep your faculty profile photo up to date securely.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STUDENT FEATURES PANEL -->
+            <div id="panel-student" class="feature-panel" role="tabpanel" hidden>
+                <div class="panel-intro mb-4 p-3 rounded border bg-light">
+                    <h3 class="h5 fw-bold mb-1">Student Dashboard</h3>
+                    <p class="text-muted small mb-0">Your Academic Companion &mdash; Routines, attendance, materials, assignments, and results.</p>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-calendar-event-fill"></i>
+                            <h4>View Class &amp; Exam Routine</h4>
+                            <p>Stay on top of daily classes and upcoming exam schedules.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-pie-chart-fill"></i>
+                            <h4>Check Attendance &amp; Percentage</h4>
+                            <p>Track your subject-wise attendance record anytime.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-download"></i>
+                            <h4>Download Notes &amp; Study Materials</h4>
+                            <p>Access lecture notes and materials uploaded by faculty.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-card-checklist"></i>
+                            <h4>View &amp; Submit Assignments</h4>
+                            <p>Check coursework instructions and upload submissions on time.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-bell-fill"></i>
+                            <h4>Receive Notices &amp; Notifications</h4>
+                            <p>Never miss important college or class announcements.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-people-fill"></i>
+                            <h4>View Faculty Details</h4>
+                            <p>Find faculty contact details and department information.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-person-fill"></i>
+                            <h4>Update Profile (Photo Only)</h4>
+                            <p>Update your student profile photo while keeping records locked.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="feature-item">
+                            <i class="bi bi-award-fill"></i>
+                            <h4>View Results &amp; Exam Records</h4>
+                            <p>Review semester results and academic performance history.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. CONTACT US SECTION -->
+    <section id="contact" class="section-padding bg-light-section">
+        <div class="container">
+            <div class="section-header text-center mx-auto mb-5">
+                <span class="section-badge">Contact Us</span>
+                <h2 class="section-title mt-2">Need Help or Have a Question?</h2>
+                <p class="section-desc">
+                    Reach out to the college administration desk for login assistance,
+                    account issues, or general support.
+                </p>
+            </div>
+
+            <div class="row g-4 align-items-stretch">
+                <div class="col-lg-5">
+                    <div class="card border h-100 p-4">
+                        <h3 class="h5 fw-bold mb-3">Administration &amp; IT Support</h3>
+                        <p class="text-muted small mb-4">
+                            For new student/faculty credentials or password resets, please contact
+                            your department coordinator or the Campus OS help desk.
+                        </p>
+
+                        <div class="contact-info-list d-flex flex-column gap-3">
+                            <div class="d-flex align-items-start gap-3">
+                                <i class="bi bi-geo-alt-fill text-primary fs-5"></i>
+                                <div>
+                                    <div class="fw-semibold small">Campus Office</div>
+                                    <div class="text-muted small">Academic Block A, Engineering College Campus</div>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-start gap-3">
+                                <i class="bi bi-envelope-fill text-primary fs-5"></i>
+                                <div>
+                                    <div class="fw-semibold small">Email Support</div>
+                                    <div class="text-muted small">support@campusos.edu</div>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-start gap-3">
+                                <i class="bi bi-telephone-fill text-primary fs-5"></i>
+                                <div>
+                                    <div class="fw-semibold small">Help Desk</div>
+                                    <div class="text-muted small">+91 00000 00000</div>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-start gap-3">
+                                <i class="bi bi-clock-fill text-primary fs-5"></i>
+                                <div>
+                                    <div class="fw-semibold small">Office Hours</div>
+                                    <div class="text-muted small">Monday &ndash; Friday, 9:30 AM &ndash; 5:00 PM</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="card border h-100 p-4">
+                        <h3 class="h5 fw-bold mb-3">Send a Message</h3>
+                        <form id="contactForm" novalidate>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="contactName" class="form-label small fw-semibold">Full Name</label>
+                                    <input type="text"
+                                           class="form-control"
+                                           id="contactName"
+                                           placeholder="Enter your name"
+                                           required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="contactEmail" class="form-label small fw-semibold">Email Address</label>
+                                    <input type="email"
+                                           class="form-control"
+                                           id="contactEmail"
+                                           placeholder="Enter your email"
+                                           required>
+                                </div>
+                                <div class="col-12">
+                                    <label for="contactSubject" class="form-label small fw-semibold">Subject</label>
+                                    <input type="text"
+                                           class="form-control"
+                                           id="contactSubject"
+                                           placeholder="Login help, schedule inquiry, etc."
+                                           required>
+                                </div>
+                                <div class="col-12">
+                                    <label for="contactMessage" class="form-label small fw-semibold">Message</label>
+                                    <textarea class="form-control"
+                                              id="contactMessage"
+                                              rows="4"
+                                              placeholder="Write your message here..."
+                                              required></textarea>
+                                </div>
+                                <div class="col-12 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                    <button type="submit" class="btn btn-primary px-4">
+                                        <i class="bi bi-send me-1"></i> Send Message
+                                    </button>
+                                    <span id="contactStatus" class="small" role="status" aria-live="polite"></span>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer class="site-footer">
+    <div class="container">
+        <div class="row g-4 pb-4 border-bottom border-secondary-subtle">
+            <div class="col-lg-5">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <i class="bi bi-mortarboard-fill text-primary fs-4"></i>
+                    <span class="fs-5 fw-bold text-white">Campus OS</span>
+                </div>
+                <p class="small text-secondary mb-0">
+                    College Automation &amp; Academic Management System.
+                    Build a smarter, more organized college together.
+                </p>
+            </div>
+
+            <div class="col-6 col-lg-3">
+                <h4 class="footer-heading">Navigation</h4>
+                <ul class="footer-links">
+                    <li><a href="#home">Home</a></li>
+                    <li><a href="#about">About</a></li>
+                    <li><a href="#features">Features</a></li>
+                    <li><a href="#contact">Contact Us</a></li>
+                </ul>
+            </div>
+
+            <div class="col-6 col-lg-4">
+                <h4 class="footer-heading">Portals</h4>
+                <ul class="footer-links">
+                    <li><a href="#features" class="role-jump" data-role="admin">Admin Features</a></li>
+                    <li><a href="#features" class="role-jump" data-role="faculty">Faculty Features</a></li>
+                    <li><a href="#features" class="role-jump" data-role="student">Student Features</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center pt-3 gap-2">
+            <p class="small text-secondary mb-0">
+                &copy; 2026 Campus OS. All rights reserved.
+            </p>
+            <a href="#home" class="small footer-top-link">
+                Back to top <i class="bi bi-arrow-up"></i>
+            </a>
+        </div>
+    </div>
+</footer>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Dashboard JS -->
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+</body>
+</html>

@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard — Campus OS</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+          rel="stylesheet">
+
+    <!-- Admin Dashboard CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+
+<body>
+
+<div class="admin-layout">
+    <!-- ================= SIDEBAR ================= -->
+    <aside class="admin-sidebar" id="adminSidebar">
+        <div class="sidebar-brand">
+            <i class="bi bi-mortarboard-fill"></i>
+            <div>
+                <span class="brand-name">Campus <strong>OS</strong></span>
+                <small class="d-block text-secondary">Admin Panel</small>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Admin Navigation">
+            <button class="sidebar-link active" data-section="overview">
+                <i class="bi bi-speedometer2"></i><span>Overview</span>
+            </button>
+            <button class="sidebar-link" data-section="faculty">
+                <i class="bi bi-person-video3"></i><span>Faculty Profiles</span>
+            </button>
+            <button class="sidebar-link" data-section="students">
+                <i class="bi bi-people-fill"></i><span>Student Profiles</span>
+            </button>
+            <button class="sidebar-link" data-section="classes">
+                <i class="bi bi-building-fill"></i><span>Classes &amp; Assignments</span>
+            </button>
+            <button class="sidebar-link" data-section="class-routine">
+                <i class="bi bi-calendar-week"></i><span>Class Routine</span>
+            </button>
+            <button class="sidebar-link" data-section="exam-routine">
+                <i class="bi bi-calendar2-check"></i><span>Exam Routine</span>
+            </button>
+            <button class="sidebar-link" data-section="attendance">
+                <i class="bi bi-clipboard-data"></i><span>Attendance Data</span>
+            </button>
+            <button class="sidebar-link" data-section="notices">
+                <i class="bi bi-megaphone-fill"></i><span>Notices</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="{{ url_for('home') }}" class="sidebar-footer-link">
+                <i class="bi bi-house"></i> Back to Home
+            </a>
+            <a href="{{ url_for('logout') }}" class="sidebar-footer-link text-danger">
+                <i class="bi bi-box-arrow-right"></i> Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- Mobile Backdrop -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- ================= MAIN WORKSPACE ================= -->
+    <div class="admin-main">
+        <!-- Top Bar -->
+        <header class="admin-topbar">
+            <div class="d-flex align-items-center gap-3">
+                <button class="btn btn-outline-secondary btn-sm d-lg-none"
+                        id="sidebarToggle"
+                        aria-label="Toggle Menu">
+                    <i class="bi bi-list fs-5"></i>
+                </button>
+                <h1 class="topbar-title mb-0" id="pageTitle">Overview</h1>
+            </div>
+
+            <div class="d-flex align-items-center gap-3">
+                <div class="admin-user-pill">
+                    <i class="bi bi-person-circle"></i>
+                    <span>{{ username }}</span>
+                    <span class="badge bg-primary-subtle text-primary">Admin</span>
+                </div>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-box-arrow-right me-1"></i>Logout
+                </a>
+            </div>
+        </header>
+
+        <!-- Content Area -->
+        <main class="admin-content">
+            <!-- Flash / Toast Container -->
+            <div id="alertHost" class="mb-3"></div>
+
+            <!-- 1. OVERVIEW SECTION -->
+            <section id="section-overview" class="admin-section active">
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6 col-xl-3">
+                        <div class="stat-card">
+                            <div class="stat-icon bg-primary-subtle text-primary">
+                                <i class="bi bi-person-video3"></i>
+                            </div>
+                            <div>
+                                <div class="stat-label">Total Faculty</div>
+                                <div class="stat-value" id="statFaculty">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-xl-3">
+                        <div class="stat-card">
+                            <div class="stat-icon bg-success-subtle text-success">
+                                <i class="bi bi-people-fill"></i>
+                            </div>
+                            <div>
+                                <div class="stat-label">Total Students</div>
+                                <div class="stat-value" id="statStudents">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-xl-3">
+                        <div class="stat-card">
+                            <div class="stat-icon bg-info-subtle text-info">
+                                <i class="bi bi-building-fill"></i>
+                            </div>
+                            <div>
+                                <div class="stat-label">Total Classes</div>
+                                <div class="stat-value" id="statClasses">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-xl-3">
+                        <div class="stat-card">
+                            <div class="stat-icon bg-warning-subtle text-warning">
+                                <i class="bi bi-clipboard-check"></i>
+                            </div>
+                            <div>
+                                <div class="stat-label">Attendance Rate</div>
+                                <div class="stat-value" id="statAttendanceRate">0%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-lg-7">
+                        <div class="panel-card">
+                            <div class="panel-card-header">
+                                <h2 class="h6 mb-0 fw-bold">Quick Actions</h2>
+                            </div>
+                            <div class="panel-card-body">
+                                <div class="row g-2">
+                                    <div class="col-sm-6">
+                                        <button class="btn btn-outline-primary w-100 text-start quick-nav" data-section="faculty">
+                                            <i class="bi bi-person-plus me-2"></i>Manage Faculty Profiles
+                                        </button>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <button class="btn btn-outline-primary w-100 text-start quick-nav" data-section="students">
+                                            <i class="bi bi-mortarboard me-2"></i>Manage Student Profiles
+                                        </button>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <button class="btn btn-outline-primary w-100 text-start quick-nav" data-section="classes">
+                                            <i class="bi bi-diagram-3 me-2"></i>Classes &amp; Assignments
+                                        </button>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <button class="btn btn-outline-primary w-100 text-start quick-nav" data-section="class-routine">
+                                            <i class="bi bi-calendar-week me-2"></i>Class Routine
+                                        </button>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <button class="btn btn-outline-primary w-100 text-start quick-nav" data-section="exam-routine">
+                                            <i class="bi bi-calendar2-check me-2"></i>Exam Routine
+                                        </button>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <button class="btn btn-outline-primary w-100 text-start quick-nav" data-section="attendance">
+                                            <i class="bi bi-clipboard-data me-2"></i>Attendance Overview
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-5">
+                        <div class="panel-card">
+                            <div class="panel-card-header d-flex justify-content-between align-items-center">
+                                <h2 class="h6 mb-0 fw-bold">Recent Notices</h2>
+                                <button class="btn btn-link btn-sm p-0 text-decoration-none quick-nav" data-section="notices">
+                                    View all
+                                </button>
+                            </div>
+                            <div class="panel-card-body">
+                                <div id="overviewNoticesList" class="small text-muted">
+                                    Loading notices...
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. FACULTY PROFILES SECTION -->
+            <section id="section-faculty" class="admin-section" hidden>
+                <div class="panel-card">
+                    <div class="panel-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-2 flex-grow-1">
+                            <input type="search"
+                                   id="facultySearch"
+                                   class="form-control form-control-sm search-input"
+                                   placeholder="Search faculty by ID, name, email, department...">
+                        </div>
+                        <button class="btn btn-primary btn-sm" id="addFacultyBtn">
+                            <i class="bi bi-plus-lg me-1"></i>Add Faculty
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Department</th>
+                                    <th>Designation</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="facultyTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. STUDENT PROFILES SECTION -->
+            <section id="section-students" class="admin-section" hidden>
+                <div class="panel-card">
+                    <div class="panel-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
+                            <input type="search"
+                                   id="studentSearch"
+                                   class="form-control form-control-sm search-input"
+                                   placeholder="Search student by ID, name, email, department...">
+                        </div>
+                        <button class="btn btn-primary btn-sm" id="addStudentBtn">
+                            <i class="bi bi-plus-lg me-1"></i>Add Student
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Department</th>
+                                    <th>Year / Sem</th>
+                                    <th>Phone</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. CLASSES & ASSIGNMENTS SECTION -->
+            <section id="section-classes" class="admin-section" hidden>
+                <div class="panel-card">
+                    <div class="panel-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <input type="search"
+                               id="classSearch"
+                               class="form-control form-control-sm search-input"
+                               placeholder="Search classes by code, name, department...">
+                        <button class="btn btn-primary btn-sm" id="addClassBtn">
+                            <i class="bi bi-plus-lg me-1"></i>Create Class
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Code</th>
+                                    <th>Class Name</th>
+                                    <th>Dept / Sem</th>
+                                    <th>Room</th>
+                                    <th>Assigned Faculty</th>
+                                    <th>Students</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="classTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. CLASS ROUTINE SECTION -->
+            <section id="section-class-routine" class="admin-section" hidden>
+                <div class="panel-card">
+                    <div class="panel-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="d-flex flex-wrap gap-2">
+                            <select id="crFilterClass" class="form-select form-select-sm filter-select">
+                                <option value="">All Classes</option>
+                            </select>
+                            <select id="crFilterDay" class="form-select form-select-sm filter-select">
+                                <option value="">All Days</option>
+                                <option>Monday</option>
+                                <option>Tuesday</option>
+                                <option>Wednesday</option>
+                                <option>Thursday</option>
+                                <option>Friday</option>
+                                <option>Saturday</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary btn-sm" id="addClassRoutineBtn">
+                            <i class="bi bi-plus-lg me-1"></i>Add Class Routine
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Class</th>
+                                    <th>Day</th>
+                                    <th>Time</th>
+                                    <th>Subject</th>
+                                    <th>Faculty</th>
+                                    <th>Room</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="classRoutineTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. EXAM ROUTINE SECTION -->
+            <section id="section-exam-routine" class="admin-section" hidden>
+                <div class="panel-card">
+                    <div class="panel-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <select id="erFilterClass" class="form-select form-select-sm filter-select">
+                            <option value="">All Classes</option>
+                        </select>
+                        <button class="btn btn-primary btn-sm" id="addExamRoutineBtn">
+                            <i class="bi bi-plus-lg me-1"></i>Add Exam Routine
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Exam Name</th>
+                                    <th>Class</th>
+                                    <th>Subject</th>
+                                    <th>Date</th>
+                                    <th>Time</th>
+                                    <th>Room</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="examRoutineTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 7. ATTENDANCE DATA SECTION -->
+            <section id="section-attendance" class="admin-section" hidden>
+                <div class="row g-3 mb-3">
+                    <div class="col-6 col-md-3">
+                        <div class="mini-stat">
+                            <span class="text-muted small">Total Records</span>
+                            <strong id="attTotal">0</strong>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="mini-stat">
+                            <span class="text-muted small">Present</span>
+                            <strong class="text-success" id="attPresent">0</strong>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="mini-stat">
+                            <span class="text-muted small">Absent</span>
+                            <strong class="text-danger" id="attAbsent">0</strong>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="mini-stat">
+                            <span class="text-muted small">Attendance %</span>
+                            <strong class="text-primary" id="attPercent">0%</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-card mb-4">
+                    <div class="panel-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="d-flex flex-wrap gap-2">
+                            <select id="attFilterClass" class="form-select form-select-sm filter-select">
+                                <option value="">All Classes</option>
+                            </select>
+                            <input type="date" id="attFilterDate" class="form-control form-control-sm filter-select">
+                            <button class="btn btn-outline-secondary btn-sm" id="attClearFilter">Clear</button>
+                        </div>
+                        <button class="btn btn-primary btn-sm" id="openMarkAttendanceBtn">
+                            <i class="bi bi-check2-square me-1"></i>Mark / Update Class Attendance
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Class</th>
+                                    <th>Student</th>
+                                    <th>Status</th>
+                                    <th>Marked By</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendanceTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="panel-card">
+                    <div class="panel-card-header">
+                        <h2 class="h6 mb-0 fw-bold">Student Attendance Summary</h2>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Student ID</th>
+                                    <th>Student Name</th>
+                                    <th>Present</th>
+                                    <th>Absent</th>
+                                    <th>Late</th>
+                                    <th>Total</th>
+                                    <th>Percentage</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendanceSummaryBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 8. NOTICES SECTION -->
+            <section id="section-notices" class="admin-section" hidden>
+                <div class="panel-card">
+                    <div class="panel-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <select id="noticeFilterAudience" class="form-select form-select-sm filter-select">
+                            <option value="">All Audiences</option>
+                            <option value="All">All</option>
+                            <option value="Faculty">Faculty</option>
+                            <option value="Students">Students</option>
+                        </select>
+                        <button class="btn btn-primary btn-sm" id="addNoticeBtn">
+                            <i class="bi bi-plus-lg me-1"></i>Publish Notice
+                        </button>
+                    </div>
+                    <div class="panel-card-body">
+                        <div id="noticesContainer" class="row g-3"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<!-- ================= MODALS ================= -->
+
+<!-- Faculty Modal -->
+<div class="modal fade" id="facultyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="facultyForm">
+            <div class="modal-header">
+                <h5 class="modal-title" id="facultyModalTitle">Add Faculty</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="facultyEditId">
+                <div class="row g-3">
+                    <div class="col-md-4" id="facultyIdGroup">
+                        <label class="form-label small fw-semibold">ID (optional)</label>
+                        <input type="number" class="form-control" id="facultyId" placeholder="Auto">
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label small fw-semibold">Full Name *</label>
+                        <input type="text" class="form-control" id="facultyName" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Email *</label>
+                        <input type="email" class="form-control" id="facultyEmail" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Phone No</label>
+                        <input type="text" class="form-control" id="facultyPhone">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Department</label>
+                        <input type="text" class="form-control" id="facultyDept" placeholder="e.g. CSE">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Designation</label>
+                        <input type="text" class="form-control" id="facultyDesignation" placeholder="e.g. Assistant Professor">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold" id="facultyPasswordLabel">Password *</label>
+                        <input type="text" class="form-control" id="facultyPassword" placeholder="Enter password">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Faculty</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Student Modal -->
+<div class="modal fade" id="studentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="studentForm">
+            <div class="modal-header">
+                <h5 class="modal-title" id="studentModalTitle">Add Student</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="studentEditId">
+                <div class="row g-3">
+                    <div class="col-md-4" id="studentIdGroup">
+                        <label class="form-label small fw-semibold">ID (optional)</label>
+                        <input type="number" class="form-control" id="studentId" placeholder="Auto">
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label small fw-semibold">Full Name *</label>
+                        <input type="text" class="form-control" id="studentName" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Email *</label>
+                        <input type="email" class="form-control" id="studentEmail" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Phone No</label>
+                        <input type="text" class="form-control" id="studentPhone">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Department</label>
+                        <input type="text" class="form-control" id="studentDept" placeholder="e.g. CSE">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Year</label>
+                        <input type="number" class="form-control" id="studentYear" min="1" max="5">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Semester</label>
+                        <input type="number" class="form-control" id="studentSemester" min="1" max="10">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold" id="studentPasswordLabel">Password *</label>
+                        <input type="text" class="form-control" id="studentPassword" placeholder="Enter password">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Student</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Class Modal -->
+<div class="modal fade" id="classModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="classForm">
+            <div class="modal-header">
+                <h5 class="modal-title" id="classModalTitle">Create Class</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="classEditId">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Class Code *</label>
+                        <input type="text" class="form-control" id="classCode" placeholder="e.g. CSE-5A" required>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label small fw-semibold">Class Name *</label>
+                        <input type="text" class="form-control" id="className" placeholder="e.g. Operating Systems" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Department</label>
+                        <input type="text" class="form-control" id="classDept" placeholder="CSE">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Semester</label>
+                        <input type="number" class="form-control" id="classSemester" min="1" max="10">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Room No</label>
+                        <input type="text" class="form-control" id="classRoom" placeholder="Room 201">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Assign Faculty</label>
+                        <select class="form-select" id="classFaculty">
+                            <option value="">-- Unassigned --</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Class</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Assign Faculty & Students Modal -->
+<div class="modal fade" id="assignModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <form class="modal-content" id="assignForm">
+            <div class="modal-header">
+                <h5 class="modal-title" id="assignModalTitle">Assign Faculty &amp; Students</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="assignClassId">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Assigned Faculty</label>
+                    <select class="form-select" id="assignFacultySelect">
+                        <option value="">-- Unassigned --</option>
+                    </select>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label small fw-semibold mb-0">Enroll Students in this Class</label>
+                    <div class="form-check small mb-0">
+                        <input class="form-check-input" type="checkbox" id="assignSelectAll">
+                        <label class="form-check-label" for="assignSelectAll">Select All</label>
+                    </div>
+                </div>
+                <input type="search"
+                       class="form-control form-control-sm mb-2"
+                       id="assignStudentSearch"
+                       placeholder="Filter students by ID, name, department...">
+                <div id="assignStudentList" class="student-checklist border rounded p-2"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Assignments</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Class Routine Modal -->
+<div class="modal fade" id="classRoutineModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="classRoutineForm">
+            <div class="modal-header">
+                <h5 class="modal-title" id="crModalTitle">Add Class Routine</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="crEditId">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Class *</label>
+                        <select class="form-select" id="crClass" required></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Day *</label>
+                        <select class="form-select" id="crDay" required>
+                            <option>Monday</option>
+                            <option>Tuesday</option>
+                            <option>Wednesday</option>
+                            <option>Thursday</option>
+                            <option>Friday</option>
+                            <option>Saturday</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Room No</label>
+                        <input type="text" class="form-control" id="crRoom" placeholder="Room 204">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Start Time *</label>
+                        <input type="time" class="form-control" id="crStart" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">End Time *</label>
+                        <input type="time" class="form-control" id="crEnd" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Subject *</label>
+                        <input type="text" class="form-control" id="crSubject" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Faculty</label>
+                        <select class="form-select" id="crFaculty">
+                            <option value="">-- Unassigned --</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Routine</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Exam Routine Modal -->
+<div class="modal fade" id="examRoutineModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="examRoutineForm">
+            <div class="modal-header">
+                <h5 class="modal-title" id="erModalTitle">Add Exam Routine</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="erEditId">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Class *</label>
+                        <select class="form-select" id="erClass" required></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Exam Name *</label>
+                        <input type="text" class="form-control" id="erExamName" placeholder="Mid-Term / End-Sem" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Subject *</label>
+                        <input type="text" class="form-control" id="erSubject" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Exam Date *</label>
+                        <input type="date" class="form-control" id="erDate" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Room / Hall</label>
+                        <input type="text" class="form-control" id="erRoom" placeholder="Exam Hall A">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Start Time *</label>
+                        <input type="time" class="form-control" id="erStart" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">End Time *</label>
+                        <input type="time" class="form-control" id="erEnd" required>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Exam Routine</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Mark Attendance Modal -->
+<div class="modal fade" id="markAttendanceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <form class="modal-content" id="markAttendanceForm">
+            <div class="modal-header">
+                <h5 class="modal-title">Mark / Update Class Attendance</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-7">
+                        <label class="form-label small fw-semibold">Select Class *</label>
+                        <select class="form-select" id="attMarkClass" required></select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Date *</label>
+                        <input type="date" class="form-control" id="attMarkDate" required>
+                    </div>
+                </div>
+                <div id="attStudentRows" class="border rounded p-2 student-checklist"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Attendance</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Notice Modal -->
+<div class="modal fade" id="noticeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="noticeForm">
+            <div class="modal-header">
+                <h5 class="modal-title" id="noticeModalTitle">Publish Notice</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="noticeEditId">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Title *</label>
+                    <input type="text" class="form-control" id="noticeTitle" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Target Audience *</label>
+                    <select class="form-select" id="noticeAudience" required>
+                        <option value="All">All (Faculty &amp; Students)</option>
+                        <option value="Faculty">Faculty Only</option>
+                        <option value="Students">Students Only</option>
+                    </select>
+                </div>
+                <div class="mb-0">
+                    <label class="form-label small fw-semibold">Notice Details *</label>
+                    <textarea class="form-control" id="noticeContent" rows="4" required></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Notice</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Admin Dashboard JS -->
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+
+</body>
+</html>
