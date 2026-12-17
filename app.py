@@ -77,6 +77,30 @@ class Student(db.Model):
     phoneno = db.Column(db.String(20), nullable=True)
 
 
+class Department(db.Model):
+    __tablename__ = "department"
+
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(30), unique=True, nullable=False)
+    name = db.Column(db.String(120), unique=True, nullable=False)
+    hod_id = db.Column(db.Integer, db.ForeignKey("faculty.id", ondelete="SET NULL"), nullable=True)
+    building = db.Column(db.String(100), nullable=True)
+    description = db.Column(db.Text, nullable=True)
+
+
+class Classroom(db.Model):
+    __tablename__ = "classroom"
+
+    id = db.Column(db.Integer, primary_key=True)
+    room_number = db.Column(db.String(50), unique=True, nullable=False)
+    building = db.Column(db.String(100), nullable=True)
+    floor = db.Column(db.String(30), nullable=True)
+    room_type = db.Column(db.String(50), nullable=False, default="Lecture Hall")
+    capacity = db.Column(db.Integer, nullable=False, default=60)
+    department_id = db.Column(db.Integer, db.ForeignKey("department.id", ondelete="SET NULL"), nullable=True)
+    status = db.Column(db.String(30), nullable=False, default="Available")
+
+
 class CollegeClass(db.Model):
     __tablename__ = "college_class"
 
@@ -278,50 +302,69 @@ def login():
         "student": "student_dashboard"
     }
 
+    role_models = {
+        "admin": Admin,
+        "faculty": Faculty,
+        "student": Student,
+    }
+
+    selected_role = (request.form.get("role") or request.args.get("role") or "student").strip().lower()
+    if selected_role not in role_models:
+        selected_role = "student"
+
     if request.method == "POST":
 
-        user_id = request.form.get("id", "").strip()
+        user_id = (request.form.get("id") or request.form.get("userId") or "").strip()
         password = request.form.get("password", "")
+        raw_role = (request.form.get("role") or "").strip().lower()
 
         # Validate input
         if not user_id or not password:
-            flash("Please enter ID and password!", "danger")
-            return render_template("login.html")
+            flash("Please enter both your ID and password!", "danger")
+            return render_template("login.html", selected_role=selected_role)
 
-        # Check Admin
-        user = Admin.query.filter_by(id=user_id).first()
-        role = "admin"
+        parsed_id = _parse_int(user_id)
 
-        # Check Faculty
-        if user is None:
-            user = Faculty.query.filter_by(id=user_id).first()
-            role = "faculty"
+        def _find_user(model):
+            if parsed_id is not None:
+                found = model.query.filter_by(id=parsed_id).first()
+                if found is not None:
+                    return found
+            return model.query.filter(db.func.lower(model.email) == user_id.lower()).first()
 
-        # Check Student
-        if user is None:
-            user = Student.query.filter_by(id=user_id).first()
-            role = "student"
+        user = None
+        role = None
+
+        if raw_role in role_models:
+            user = _find_user(role_models[raw_role])
+            role = raw_role
+        else:
+            # Backwards-compatible fallback when role is not supplied
+            for candidate_role, model in role_models.items():
+                found = _find_user(model)
+                if found is not None:
+                    user = found
+                    role = candidate_role
+                    break
 
         # Verify password (plain-text for now; switch back to check_password_hash later)
-        if user is not None:
+        if user is not None and user.password_hash == password:
 
-            if user.password_hash == password:
+            session.clear()
 
-                session.clear()
+            session["user_id"] = user.id
+            session["username"] = user.name
+            session["role"] = role
 
-                session["user_id"] = user.id
-                session["username"] = user.name
-                session["role"] = role
+            print(f"{role.capitalize()} login successful")
 
-                print(f"{role.capitalize()} login successful")
+            flash("Login successful!", "success")
 
-                flash("Login successful!", "success")
+            return redirect(url_for(dashboards[role]))
 
-                return redirect(url_for(dashboards[role]))
+        flash(f"Invalid {selected_role.capitalize()} ID or password!", "danger")
 
-        flash("Invalid ID or password!", "danger")
-
-    return render_template("login.html")
+    return render_template("login.html", selected_role=selected_role)
 
 
 
@@ -330,10 +373,99 @@ def login():
 # ADMIN DASHBOARD & API ROUTES
 # ==============================
 
+ADMIN_MODULES = {
+    "students": {
+        "title": "Students",
+        "subtitle": "Add, search, update, and manage student profiles across departments.",
+        "icon": "bi-people",
+    },
+    "faculty": {
+        "title": "Faculty",
+        "subtitle": "Manage faculty accounts, academic departments, and designations.",
+        "icon": "bi-person-video3",
+    },
+    "departments": {
+        "title": "Departments",
+        "subtitle": "Organize academic departments, buildings, and Heads of Department.",
+        "icon": "bi-diagram-3",
+    },
+    "classrooms": {
+        "title": "Classrooms",
+        "subtitle": "Manage lecture halls, laboratories, capacities, and availability.",
+        "icon": "bi-door-open",
+    },
+    "classes": {
+        "title": "Classes & Enrollments",
+        "subtitle": "Create courses, assign faculty instructors, and open dedicated class workspaces.",
+        "icon": "bi-journal-bookmark",
+    },
+    "timetable": {
+        "title": "Timetable",
+        "subtitle": "Schedule weekly class sessions with automatic room-conflict validation.",
+        "icon": "bi-calendar-week",
+    },
+    "attendance": {
+        "title": "Attendance",
+        "subtitle": "Track institution-wide attendance analytics and mark class attendance.",
+        "icon": "bi-clipboard-data",
+    },
+    "examinations": {
+        "title": "Examinations",
+        "subtitle": "Schedule examination timetables and review student exam marks.",
+        "icon": "bi-calendar2-check",
+    },
+    "notices": {
+        "title": "Notices",
+        "subtitle": "Publish and manage official notices for faculty and students.",
+        "icon": "bi-megaphone",
+    },
+}
+
+
 @app.route("/admin-dashboard")
 @role_required("admin")
 def admin_dashboard():
-    return render_template("admin.html", username=session.get("username", "Admin"))
+    return render_template(
+        "admin.html",
+        username=session.get("username", "Admin"),
+        all_modules=ADMIN_MODULES,
+    )
+
+
+@app.route("/admin/<module>")
+@role_required("admin")
+def admin_module_workspace(module):
+    if module not in ADMIN_MODULES:
+        return render_template("404.html"), 404
+    return render_template(
+        "admin_module.html",
+        username=session.get("username", "Admin"),
+        active_module=module,
+        module_meta=ADMIN_MODULES[module],
+        all_modules=ADMIN_MODULES,
+    )
+
+
+@app.route("/admin/classes/<int:class_id>")
+@role_required("admin")
+def admin_class_workspace(class_id):
+    cls = CollegeClass.query.get(class_id)
+    if not cls:
+        flash("Class not found.", "danger")
+        return redirect(url_for("admin_module_workspace", module="classes"))
+
+    all_classes = CollegeClass.query.order_by(CollegeClass.class_code.asc()).all()
+    faculty = Faculty.query.get(cls.faculty_id) if cls.faculty_id else None
+    enrolled_count = ClassStudent.query.filter_by(class_id=cls.id).count()
+    return render_template(
+        "admin_class.html",
+        username=session.get("username", "Admin"),
+        current_class=cls,
+        faculty_name=faculty.name if faculty else "Unassigned",
+        enrolled_count=enrolled_count,
+        all_classes=all_classes,
+        all_modules=ADMIN_MODULES,
+    )
 
 
 def _parse_int(value):
@@ -357,9 +489,12 @@ def admin_overview():
         "counts": {
             "faculty": Faculty.query.count(),
             "students": Student.query.count(),
+            "departments": Department.query.count(),
+            "classrooms": Classroom.query.count(),
             "classes": CollegeClass.query.count(),
             "class_routines": ClassRoutine.query.count(),
             "exam_routines": ExamRoutine.query.count(),
+            "exam_marks": ExamMark.query.count(),
             "notices": Notice.query.count(),
             "attendance_records": total_attendance,
             "attendance_rate": attendance_rate,
@@ -435,6 +570,7 @@ def admin_faculty_item(faculty_id):
         return jsonify({"error": "Faculty profile not found."}), 404
 
     if request.method == "DELETE":
+        Department.query.filter_by(hod_id=faculty_id).update({"hod_id": None})
         CollegeClass.query.filter_by(faculty_id=faculty_id).update({"faculty_id": None})
         ClassRoutine.query.filter_by(faculty_id=faculty_id).update({"faculty_id": None})
         db.session.delete(faculty)
@@ -554,6 +690,215 @@ def admin_student_item(student_id):
 
     db.session.commit()
     return jsonify({"message": "Student profile updated successfully."})
+
+
+# --- DEPARTMENTS CRUD ---
+
+@app.route("/api/admin/departments", methods=["GET", "POST"])
+@role_required("admin")
+def admin_departments_list():
+    if request.method == "GET":
+        depts = Department.query.order_by(Department.code.asc()).all()
+        faculty_rows = Faculty.query.all()
+        student_rows = Student.query.all()
+        class_rows = CollegeClass.query.all()
+        classroom_rows = Classroom.query.all()
+        faculty_map = {f.id: f.name for f in faculty_rows}
+
+        result = []
+        for d in depts:
+            keys = {d.code.strip().lower(), d.name.strip().lower()}
+            fac_count = sum(1 for f in faculty_rows if (f.department or "").strip().lower() in keys)
+            stu_count = sum(1 for s in student_rows if (s.department or "").strip().lower() in keys)
+            cls_count = sum(1 for c in class_rows if (c.department or "").strip().lower() in keys)
+            room_count = sum(1 for r in classroom_rows if r.department_id == d.id)
+            result.append({
+                "id": d.id,
+                "code": d.code,
+                "name": d.name,
+                "hod_id": d.hod_id,
+                "hod_name": faculty_map.get(d.hod_id, "Unassigned") if d.hod_id else "Unassigned",
+                "building": d.building or "",
+                "description": d.description or "",
+                "faculty_count": fac_count,
+                "student_count": stu_count,
+                "class_count": cls_count,
+                "classroom_count": room_count,
+            })
+        return jsonify(result)
+
+    data = request.get_json(silent=True) or {}
+    code = (data.get("code") or "").strip().upper()
+    name = (data.get("name") or "").strip()
+    hod_id = _parse_int(data.get("hod_id"))
+    building = (data.get("building") or "").strip() or None
+    description = (data.get("description") or "").strip() or None
+
+    if not code or not name:
+        return jsonify({"error": "Department code and name are required."}), 400
+    if Department.query.filter(db.func.upper(Department.code) == code).first():
+        return jsonify({"error": f"Department code '{code}' already exists."}), 409
+    if Department.query.filter(db.func.lower(Department.name) == name.lower()).first():
+        return jsonify({"error": f"Department '{name}' already exists."}), 409
+    if hod_id is not None and not Faculty.query.get(hod_id):
+        return jsonify({"error": "Selected Head of Department does not exist."}), 400
+
+    dept = Department(
+        code=code,
+        name=name,
+        hod_id=hod_id,
+        building=building,
+        description=description,
+    )
+    db.session.add(dept)
+    db.session.commit()
+    return jsonify({"message": "Department created successfully.", "id": dept.id}), 201
+
+
+@app.route("/api/admin/departments/<int:dept_id>", methods=["PUT", "DELETE"])
+@role_required("admin")
+def admin_department_item(dept_id):
+    dept = Department.query.get(dept_id)
+    if not dept:
+        return jsonify({"error": "Department not found."}), 404
+
+    if request.method == "DELETE":
+        Classroom.query.filter_by(department_id=dept_id).update({"department_id": None})
+        db.session.delete(dept)
+        db.session.commit()
+        return jsonify({"message": "Department deleted successfully."})
+
+    data = request.get_json(silent=True) or {}
+    code = (data.get("code") or "").strip().upper()
+    name = (data.get("name") or "").strip()
+    hod_id = _parse_int(data.get("hod_id"))
+
+    if not code or not name:
+        return jsonify({"error": "Department code and name are required."}), 400
+    if Department.query.filter(db.func.upper(Department.code) == code, Department.id != dept_id).first():
+        return jsonify({"error": f"Department code '{code}' is already in use."}), 409
+    if Department.query.filter(db.func.lower(Department.name) == name.lower(), Department.id != dept_id).first():
+        return jsonify({"error": f"Department '{name}' already exists."}), 409
+    if hod_id is not None and not Faculty.query.get(hod_id):
+        return jsonify({"error": "Selected Head of Department does not exist."}), 400
+
+    dept.code = code
+    dept.name = name
+    dept.hod_id = hod_id
+    dept.building = (data.get("building") or "").strip() or None
+    dept.description = (data.get("description") or "").strip() or None
+    db.session.commit()
+    return jsonify({"message": "Department updated successfully."})
+
+
+# --- CLASSROOMS CRUD ---
+
+@app.route("/api/admin/classrooms", methods=["GET", "POST"])
+@role_required("admin")
+def admin_classrooms_list():
+    if request.method == "GET":
+        rooms = Classroom.query.order_by(Classroom.room_number.asc()).all()
+        dept_map = {d.id: f"{d.code} - {d.name}" for d in Department.query.all()}
+        routines = ClassRoutine.query.all()
+        classes = CollegeClass.query.all()
+
+        result = []
+        for r in rooms:
+            rkey = r.room_number.strip().lower()
+            slot_count = sum(1 for rt in routines if (rt.room_no or "").strip().lower() == rkey)
+            class_count = sum(1 for c in classes if (c.room_no or "").strip().lower() == rkey)
+            result.append({
+                "id": r.id,
+                "room_number": r.room_number,
+                "building": r.building or "",
+                "floor": r.floor or "",
+                "room_type": r.room_type,
+                "capacity": r.capacity,
+                "department_id": r.department_id,
+                "department_label": dept_map.get(r.department_id, "General / Shared") if r.department_id else "General / Shared",
+                "status": r.status,
+                "scheduled_slots": slot_count,
+                "assigned_classes": class_count,
+            })
+        return jsonify(result)
+
+    data = request.get_json(silent=True) or {}
+    room_number = (data.get("room_number") or "").strip()
+    building = (data.get("building") or "").strip() or None
+    floor = (data.get("floor") or "").strip() or None
+    room_type = (data.get("room_type") or "Lecture Hall").strip() or "Lecture Hall"
+    capacity = _parse_int(data.get("capacity"))
+    department_id = _parse_int(data.get("department_id"))
+    status = (data.get("status") or "Available").strip() or "Available"
+
+    valid_statuses = {"Available", "Occupied", "Maintenance"}
+    if not room_number:
+        return jsonify({"error": "Room number / name is required."}), 400
+    if capacity is None or capacity <= 0:
+        return jsonify({"error": "Capacity must be a positive number."}), 400
+    if status not in valid_statuses:
+        return jsonify({"error": "Status must be Available, Occupied, or Maintenance."}), 400
+    if Classroom.query.filter(db.func.lower(Classroom.room_number) == room_number.lower()).first():
+        return jsonify({"error": f"Classroom '{room_number}' already exists."}), 409
+    if department_id is not None and not Department.query.get(department_id):
+        return jsonify({"error": "Selected department does not exist."}), 400
+
+    room = Classroom(
+        room_number=room_number,
+        building=building,
+        floor=floor,
+        room_type=room_type,
+        capacity=capacity,
+        department_id=department_id,
+        status=status,
+    )
+    db.session.add(room)
+    db.session.commit()
+    return jsonify({"message": "Classroom created successfully.", "id": room.id}), 201
+
+
+@app.route("/api/admin/classrooms/<int:room_id>", methods=["PUT", "DELETE"])
+@role_required("admin")
+def admin_classroom_item(room_id):
+    room = Classroom.query.get(room_id)
+    if not room:
+        return jsonify({"error": "Classroom not found."}), 404
+
+    if request.method == "DELETE":
+        db.session.delete(room)
+        db.session.commit()
+        return jsonify({"message": "Classroom deleted successfully."})
+
+    data = request.get_json(silent=True) or {}
+    room_number = (data.get("room_number") or "").strip()
+    capacity = _parse_int(data.get("capacity"))
+    department_id = _parse_int(data.get("department_id"))
+    status = (data.get("status") or "Available").strip() or "Available"
+
+    valid_statuses = {"Available", "Occupied", "Maintenance"}
+    if not room_number:
+        return jsonify({"error": "Room number / name is required."}), 400
+    if capacity is None or capacity <= 0:
+        return jsonify({"error": "Capacity must be a positive number."}), 400
+    if status not in valid_statuses:
+        return jsonify({"error": "Status must be Available, Occupied, or Maintenance."}), 400
+    if Classroom.query.filter(
+        db.func.lower(Classroom.room_number) == room_number.lower(),
+        Classroom.id != room_id
+    ).first():
+        return jsonify({"error": f"Classroom '{room_number}' already exists."}), 409
+    if department_id is not None and not Department.query.get(department_id):
+        return jsonify({"error": "Selected department does not exist."}), 400
+
+    room.room_number = room_number
+    room.building = (data.get("building") or "").strip() or None
+    room.floor = (data.get("floor") or "").strip() or None
+    room.room_type = (data.get("room_type") or "Lecture Hall").strip() or "Lecture Hall"
+    room.capacity = capacity
+    room.department_id = department_id
+    room.status = status
+    db.session.commit()
+    return jsonify({"message": "Classroom updated successfully."})
 
 
 # --- CLASSES CRUD & ASSIGNMENTS ---
@@ -728,6 +1073,18 @@ def admin_class_routines():
     if not CollegeClass.query.get(class_id):
         return jsonify({"error": "Selected class does not exist."}), 400
 
+    if room_no:
+        conflict = ClassRoutine.query.filter(
+            ClassRoutine.day_of_week == day_of_week,
+            db.func.lower(ClassRoutine.room_no) == room_no.lower(),
+            ClassRoutine.start_time < end_time,
+            ClassRoutine.end_time > start_time,
+        ).first()
+        if conflict:
+            return jsonify({
+                "error": f"Room '{room_no}' is already booked on {day_of_week} ({conflict.start_time} - {conflict.end_time})."
+            }), 409
+
     routine = ClassRoutine(
         class_id=class_id,
         day_of_week=day_of_week,
@@ -766,13 +1123,27 @@ def admin_class_routine_item(routine_id):
     if start_time >= end_time:
         return jsonify({"error": "End time must be after start time."}), 400
 
+    room_no = (data.get("room_no") or "").strip() or None
+    if room_no:
+        conflict = ClassRoutine.query.filter(
+            ClassRoutine.id != routine_id,
+            ClassRoutine.day_of_week == day_of_week,
+            db.func.lower(ClassRoutine.room_no) == room_no.lower(),
+            ClassRoutine.start_time < end_time,
+            ClassRoutine.end_time > start_time,
+        ).first()
+        if conflict:
+            return jsonify({
+                "error": f"Room '{room_no}' is already booked on {day_of_week} ({conflict.start_time} - {conflict.end_time})."
+            }), 409
+
     routine.class_id = class_id
     routine.day_of_week = day_of_week
     routine.start_time = start_time
     routine.end_time = end_time
     routine.subject = subject
     routine.faculty_id = _parse_int(data.get("faculty_id"))
-    routine.room_no = (data.get("room_no") or "").strip() or None
+    routine.room_no = room_no
     db.session.commit()
     return jsonify({"message": "Class routine entry updated."})
 
@@ -816,6 +1187,18 @@ def admin_exam_routines():
     if not CollegeClass.query.get(class_id):
         return jsonify({"error": "Selected class does not exist."}), 400
 
+    if room_no:
+        conflict = ExamRoutine.query.filter(
+            ExamRoutine.exam_date == exam_date,
+            db.func.lower(ExamRoutine.room_no) == room_no.lower(),
+            ExamRoutine.start_time < end_time,
+            ExamRoutine.end_time > start_time,
+        ).first()
+        if conflict:
+            return jsonify({
+                "error": f"Room '{room_no}' already has an exam on {exam_date} ({conflict.start_time} - {conflict.end_time})."
+            }), 409
+
     exam = ExamRoutine(
         class_id=class_id,
         exam_name=exam_name,
@@ -855,15 +1238,62 @@ def admin_exam_routine_item(exam_id):
     if start_time >= end_time:
         return jsonify({"error": "End time must be after start time."}), 400
 
+    room_no = (data.get("room_no") or "").strip() or None
+    if room_no:
+        conflict = ExamRoutine.query.filter(
+            ExamRoutine.id != exam_id,
+            ExamRoutine.exam_date == exam_date,
+            db.func.lower(ExamRoutine.room_no) == room_no.lower(),
+            ExamRoutine.start_time < end_time,
+            ExamRoutine.end_time > start_time,
+        ).first()
+        if conflict:
+            return jsonify({
+                "error": f"Room '{room_no}' already has an exam on {exam_date} ({conflict.start_time} - {conflict.end_time})."
+            }), 409
+
     exam.class_id = class_id
     exam.exam_name = exam_name
     exam.subject = subject
     exam.exam_date = exam_date
     exam.start_time = start_time
     exam.end_time = end_time
-    exam.room_no = (data.get("room_no") or "").strip() or None
+    exam.room_no = room_no
     db.session.commit()
     return jsonify({"message": "Exam routine entry updated."})
+
+
+@app.route("/api/admin/exam-marks", methods=["GET"])
+@role_required("admin")
+def admin_exam_marks():
+    class_id = _parse_int(request.args.get("class_id"))
+    query = ExamMark.query
+    if class_id is not None:
+        query = query.filter_by(class_id=class_id)
+    marks = query.order_by(ExamMark.id.desc()).all()
+
+    class_map = {c.id: f"{c.class_code} - {c.class_name}" for c in CollegeClass.query.all()}
+    student_map = {s.id: s.name for s in Student.query.all()}
+    faculty_map = {f.id: f.name for f in Faculty.query.all()}
+
+    return jsonify([
+        {
+            "id": m.id,
+            "class_id": m.class_id,
+            "class_label": class_map.get(m.class_id, f"Class #{m.class_id}"),
+            "student_id": m.student_id,
+            "student_name": student_map.get(m.student_id, f"Student #{m.student_id}"),
+            "faculty_name": faculty_map.get(m.faculty_id, "Faculty"),
+            "exam_name": m.exam_name,
+            "subject": m.subject,
+            "marks_obtained": m.marks_obtained,
+            "max_marks": m.max_marks,
+            "percentage": round((m.marks_obtained / m.max_marks) * 100, 1) if m.max_marks else 0.0,
+            "remarks": m.remarks or "",
+            "updated_at": m.updated_at,
+        }
+        for m in marks
+    ])
 
 
 # --- ATTENDANCE DATA & MANAGEMENT ---
@@ -1117,6 +1547,12 @@ def serve_upload(category, filename):
             asg = Assignment.query.filter_by(file_path=rel_path).first()
             if not asg or asg.class_id not in enrolled_ids:
                 return jsonify({"error": "Not authorized to access this assignment."}), 403
+    elif role == "faculty" and category == "submissions":
+        assigned_ids = {c.id for c in _get_faculty_classes(user_id)}
+        sub = AssignmentSubmission.query.filter_by(file_path=rel_path).first()
+        asg = Assignment.query.get(sub.assignment_id) if sub else None
+        if not asg or (asg.faculty_id != user_id and asg.class_id not in assigned_ids):
+            return jsonify({"error": "Not authorized to access this submission."}), 403
 
     folder = os.path.join(UPLOAD_ROOT, category)
     return send_from_directory(folder, filename)
@@ -1142,7 +1578,43 @@ def _parse_float(value):
 @app.route("/faculty-dashboard")
 @role_required("faculty")
 def faculty_dashboard():
-    return render_template("faculty.html", username=session.get("username", "Faculty"))
+    assigned_classes = _get_faculty_classes(session["user_id"])
+    return render_template(
+        "faculty.html",
+        username=session.get("username", "Faculty"),
+        assigned_classes=assigned_classes,
+    )
+
+
+@app.route("/faculty/classes/<int:class_id>")
+@role_required("faculty")
+def faculty_class_workspace(class_id):
+    faculty_id = session["user_id"]
+    cls = CollegeClass.query.filter_by(id=class_id, faculty_id=faculty_id).first()
+    if not cls:
+        flash("You are not assigned to this class.", "danger")
+        return redirect(url_for("faculty_dashboard"))
+
+    assigned_classes = _get_faculty_classes(faculty_id)
+    enrolled_count = ClassStudent.query.filter_by(class_id=cls.id).count()
+    return render_template(
+        "faculty_class.html",
+        username=session.get("username", "Faculty"),
+        current_class=cls,
+        assigned_classes=assigned_classes,
+        enrolled_count=enrolled_count,
+    )
+
+
+@app.route("/faculty/admin-notices")
+@role_required("faculty")
+def faculty_admin_notices_page():
+    assigned_classes = _get_faculty_classes(session["user_id"])
+    return render_template(
+        "faculty_notices.html",
+        username=session.get("username", "Faculty"),
+        assigned_classes=assigned_classes,
+    )
 
 
 @app.route("/api/faculty/overview", methods=["GET"])
@@ -1162,11 +1634,26 @@ def faculty_overview():
         Notice.target_audience.in_(["All", "Faculty"])
     ).order_by(Notice.id.desc()).limit(5).all()
 
+    faculty_assignments_ids = [
+        a.id for a in Assignment.query.filter(
+            db.or_(Assignment.faculty_id == faculty_id, Assignment.class_id.in_(class_ids))
+        ).all()
+    ] if class_ids else [
+        a.id for a in Assignment.query.filter_by(faculty_id=faculty_id).all()
+    ]
+    submissions_count = (
+        AssignmentSubmission.query.filter(
+            AssignmentSubmission.assignment_id.in_(faculty_assignments_ids)
+        ).count()
+        if faculty_assignments_ids else 0
+    )
+
     return jsonify({
         "counts": {
             "classes": len(assigned_classes),
             "students": len(enrolled_student_ids),
-            "assignments": Assignment.query.filter_by(faculty_id=faculty_id).count(),
+            "assignments": len(faculty_assignments_ids),
+            "submissions": submissions_count,
             "notes": StudyNote.query.filter_by(faculty_id=faculty_id).count(),
             "exam_marks": ExamMark.query.filter_by(faculty_id=faculty_id).count(),
             "admin_notices": Notice.query.filter(
@@ -1356,7 +1843,25 @@ def faculty_assignments():
     assigned_map = {c.id: f"{c.class_code} - {c.class_name}" for c in _get_faculty_classes(faculty_id)}
 
     if request.method == "GET":
-        rows = Assignment.query.filter_by(faculty_id=faculty_id).order_by(Assignment.id.desc()).all()
+        class_ids = list(assigned_map.keys())
+        rows = (
+            Assignment.query.filter(
+                db.or_(Assignment.faculty_id == faculty_id, Assignment.class_id.in_(class_ids))
+            ).order_by(Assignment.id.desc()).all()
+            if class_ids else
+            Assignment.query.filter_by(faculty_id=faculty_id).order_by(Assignment.id.desc()).all()
+        )
+        asg_ids = [a.id for a in rows]
+        sub_counts = {}
+        if asg_ids:
+            for sub in AssignmentSubmission.query.filter(AssignmentSubmission.assignment_id.in_(asg_ids)).all():
+                sub_counts[sub.assignment_id] = sub_counts.get(sub.assignment_id, 0) + 1
+
+        enroll_counts = {}
+        if class_ids:
+            for en in ClassStudent.query.filter(ClassStudent.class_id.in_(class_ids)).all():
+                enroll_counts[en.class_id] = enroll_counts.get(en.class_id, 0) + 1
+
         return jsonify([
             {
                 "id": a.id,
@@ -1368,6 +1873,8 @@ def faculty_assignments():
                 "file_name": a.file_name or "",
                 "file_url": f"/uploads/{a.file_path}" if a.file_path else "",
                 "created_at": a.created_at,
+                "submission_count": sub_counts.get(a.id, 0),
+                "enrolled_count": enroll_counts.get(a.class_id, 0),
             }
             for a in rows
         ])
@@ -1410,6 +1917,10 @@ def faculty_assignment_item(assignment_id):
         return jsonify({"error": "Assignment not found."}), 404
 
     if request.method == "DELETE":
+        subs = AssignmentSubmission.query.filter_by(assignment_id=assignment_id).all()
+        for sub in subs:
+            _remove_uploaded_file(sub.file_path)
+            db.session.delete(sub)
         _remove_uploaded_file(assignment.file_path)
         db.session.delete(assignment)
         db.session.commit()
@@ -1439,6 +1950,120 @@ def faculty_assignment_item(assignment_id):
     assignment.due_date = (request.form.get("due_date") or "").strip() or None
     db.session.commit()
     return jsonify({"message": "Assignment updated successfully."})
+
+
+@app.route("/api/faculty/assignments/<int:assignment_id>/submissions", methods=["GET"])
+@role_required("faculty")
+def faculty_assignment_submissions(assignment_id):
+    faculty_id = session["user_id"]
+    assigned_map = {c.id: f"{c.class_code} - {c.class_name}" for c in _get_faculty_classes(faculty_id)}
+    assignment = Assignment.query.get(assignment_id)
+    if not assignment or (assignment.faculty_id != faculty_id and assignment.class_id not in assigned_map):
+        return jsonify({"error": "Assignment not found."}), 404
+
+    enrolls = ClassStudent.query.filter_by(class_id=assignment.class_id).all()
+    enrolled_ids = [e.student_id for e in enrolls]
+    student_map = {s.id: s for s in Student.query.all()}
+
+    subs = AssignmentSubmission.query.filter_by(assignment_id=assignment_id).order_by(
+        AssignmentSubmission.id.desc()
+    ).all()
+    submitted_student_ids = set()
+    submissions_list = []
+    for sub in subs:
+        submitted_student_ids.add(sub.student_id)
+        stu = student_map.get(sub.student_id)
+        submissions_list.append({
+            "id": sub.id,
+            "student_id": sub.student_id,
+            "student_name": stu.name if stu else f"Student #{sub.student_id}",
+            "student_email": stu.email if stu else "",
+            "note": sub.note or "",
+            "file_name": sub.file_name or "",
+            "file_url": f"/uploads/{sub.file_path}" if sub.file_path else "",
+            "submitted_at": sub.submitted_at,
+        })
+
+    pending_students = []
+    for sid in enrolled_ids:
+        if sid not in submitted_student_ids:
+            stu = student_map.get(sid)
+            if stu:
+                pending_students.append({
+                    "student_id": stu.id,
+                    "student_name": stu.name,
+                    "student_email": stu.email,
+                })
+
+    return jsonify({
+        "assignment": {
+            "id": assignment.id,
+            "class_id": assignment.class_id,
+            "class_label": assigned_map.get(assignment.class_id, f"Class #{assignment.class_id}"),
+            "title": assignment.title,
+            "due_date": assignment.due_date or "",
+        },
+        "summary": {
+            "submitted": len(submissions_list),
+            "pending": len(pending_students),
+            "total_students": len(enrolled_ids),
+        },
+        "submissions": submissions_list,
+        "pending_students": pending_students,
+    })
+
+
+@app.route("/api/faculty/submissions", methods=["GET"])
+@role_required("faculty")
+def faculty_all_submissions():
+    faculty_id = session["user_id"]
+    assigned_map = {c.id: f"{c.class_code} - {c.class_name}" for c in _get_faculty_classes(faculty_id)}
+    assigned_ids = list(assigned_map.keys())
+    class_id = _parse_int(request.args.get("class_id"))
+    assignment_id = _parse_int(request.args.get("assignment_id"))
+
+    if class_id is not None and class_id not in assigned_map:
+        return jsonify({"error": "You are not assigned to this class."}), 403
+
+    if assigned_ids:
+        asg_query = Assignment.query.filter(
+            db.or_(Assignment.faculty_id == faculty_id, Assignment.class_id.in_(assigned_ids))
+        )
+    else:
+        asg_query = Assignment.query.filter_by(faculty_id=faculty_id)
+    if class_id is not None:
+        asg_query = asg_query.filter_by(class_id=class_id)
+    if assignment_id is not None:
+        asg_query = asg_query.filter_by(id=assignment_id)
+
+    assignments = asg_query.all()
+    if not assignments:
+        return jsonify([])
+
+    asg_map = {a.id: a for a in assignments}
+    student_map = {s.id: s for s in Student.query.all()}
+    subs = AssignmentSubmission.query.filter(
+        AssignmentSubmission.assignment_id.in_(list(asg_map.keys()))
+    ).order_by(AssignmentSubmission.id.desc()).all()
+
+    return jsonify([
+        {
+            "id": sub.id,
+            "assignment_id": sub.assignment_id,
+            "assignment_title": asg_map[sub.assignment_id].title,
+            "due_date": asg_map[sub.assignment_id].due_date or "",
+            "class_id": asg_map[sub.assignment_id].class_id,
+            "class_label": assigned_map.get(asg_map[sub.assignment_id].class_id, f"Class #{asg_map[sub.assignment_id].class_id}"),
+            "student_id": sub.student_id,
+            "student_name": student_map[sub.student_id].name if sub.student_id in student_map else f"Student #{sub.student_id}",
+            "student_email": student_map[sub.student_id].email if sub.student_id in student_map else "",
+            "note": sub.note or "",
+            "file_name": sub.file_name or "",
+            "file_url": f"/uploads/{sub.file_path}" if sub.file_path else "",
+            "submitted_at": sub.submitted_at,
+        }
+        for sub in subs
+    ])
 
 
 # --- FACULTY STUDY NOTES ---
@@ -1733,7 +2358,59 @@ def _get_student_classes(student_id):
 @app.route("/student-dashboard")
 @role_required("student")
 def student_dashboard():
-    return render_template("student.html", username=session.get("username", "Student"))
+    enrolled_classes = _get_student_classes(session["user_id"])
+    return render_template(
+        "student.html",
+        username=session.get("username", "Student"),
+        enrolled_classes=enrolled_classes,
+    )
+
+
+@app.route("/student/classes/<int:class_id>")
+@role_required("student")
+def student_class_workspace(class_id):
+    student_id = session["user_id"]
+    enrollment = ClassStudent.query.filter_by(class_id=class_id, student_id=student_id).first()
+    if not enrollment:
+        flash("You are not enrolled in this class.", "danger")
+        return redirect(url_for("student_dashboard"))
+
+    cls = CollegeClass.query.get(class_id)
+    if not cls:
+        flash("Class not found.", "danger")
+        return redirect(url_for("student_dashboard"))
+
+    faculty = Faculty.query.get(cls.faculty_id) if cls.faculty_id else None
+    enrolled_classes = _get_student_classes(student_id)
+    return render_template(
+        "student_class.html",
+        username=session.get("username", "Student"),
+        current_class=cls,
+        faculty_name=faculty.name if faculty else "Unassigned",
+        enrolled_classes=enrolled_classes,
+    )
+
+
+@app.route("/student/notices")
+@role_required("student")
+def student_notices_page():
+    enrolled_classes = _get_student_classes(session["user_id"])
+    return render_template(
+        "student_notices.html",
+        username=session.get("username", "Student"),
+        enrolled_classes=enrolled_classes,
+    )
+
+
+@app.route("/student/routines")
+@role_required("student")
+def student_routines_page():
+    enrolled_classes = _get_student_classes(session["user_id"])
+    return render_template(
+        "student_routines.html",
+        username=session.get("username", "Student"),
+        enrolled_classes=enrolled_classes,
+    )
 
 
 @app.route("/api/student/overview", methods=["GET"])
@@ -1758,12 +2435,7 @@ def student_overview():
     admin_notices = Notice.query.filter(
         Notice.faculty_id.is_(None),
         Notice.target_audience.in_(["All", "Students"])
-    ).all()
-    faculty_notices = (
-        Notice.query.filter(Notice.faculty_id.isnot(None), Notice.class_id.in_(class_ids)).all()
-        if class_ids else []
-    )
-    all_notices = sorted(admin_notices + faculty_notices, key=lambda n: n.id, reverse=True)
+    ).order_by(Notice.id.desc()).all()
 
     return jsonify({
         "profile": {
@@ -1782,7 +2454,7 @@ def student_overview():
             "submitted_assignments": submitted_count,
             "notes": notes_count,
             "exam_marks": marks_count,
-            "notices": len(all_notices),
+            "notices": len(admin_notices),
         },
         "classes": [
             {
@@ -1801,12 +2473,12 @@ def student_overview():
                 "id": n.id,
                 "title": n.title,
                 "content": n.content,
-                "source": "Faculty" if n.faculty_id else "Admin",
+                "source": "Admin",
                 "target_audience": n.target_audience,
-                "posted_by": n.posted_by or ("Faculty" if n.faculty_id else "Admin"),
+                "posted_by": n.posted_by or "Admin",
                 "created_at": n.created_at,
             }
-            for n in all_notices[:5]
+            for n in admin_notices[:5]
         ],
     })
 
@@ -2066,41 +2738,94 @@ def student_exam_marks():
     ])
 
 
-# --- STUDENT NOTICES (BOTH ADMIN & FACULTY) ---
+# --- STUDENT NOTICES (STRICT SEPARATION: ADMIN vs CLASS FACULTY) ---
 
-@app.route("/api/student/notices", methods=["GET"])
-@role_required("student")
-def student_notices():
-    student_id = session["user_id"]
-    enrolled_classes = _get_student_classes(student_id)
-    class_map = {c.id: f"{c.class_code} - {c.class_name}" for c in enrolled_classes}
-    class_ids = list(class_map.keys())
-
+def _serialize_admin_notices_for_student():
     admin_notices = Notice.query.filter(
         Notice.faculty_id.is_(None),
         Notice.target_audience.in_(["All", "Students"])
-    ).all()
-
-    faculty_notices = (
-        Notice.query.filter(Notice.faculty_id.isnot(None), Notice.class_id.in_(class_ids)).all()
-        if class_ids else []
-    )
-
-    combined = sorted(admin_notices + faculty_notices, key=lambda n: n.id, reverse=True)
-    return jsonify([
+    ).order_by(Notice.id.desc()).all()
+    return [
         {
             "id": n.id,
             "title": n.title,
             "content": n.content,
-            "source": "Faculty" if n.faculty_id else "Admin",
-            "class_id": n.class_id,
-            "class_label": class_map.get(n.class_id, "") if n.class_id else "",
+            "source": "Admin",
+            "class_id": None,
+            "class_label": "",
             "target_audience": n.target_audience,
-            "posted_by": n.posted_by or ("Faculty" if n.faculty_id else "Admin"),
+            "posted_by": n.posted_by or "Admin",
             "created_at": n.created_at,
         }
-        for n in combined
-    ])
+        for n in admin_notices
+    ]
+
+
+def _serialize_class_notices_for_student(student_id, class_id):
+    enrollment = ClassStudent.query.filter_by(class_id=class_id, student_id=student_id).first()
+    if not enrollment:
+        return None, 403
+
+    cls = CollegeClass.query.get(class_id)
+    if not cls:
+        return None, 404
+
+    if cls.faculty_id is None:
+        return [], 200
+
+    class_label = f"{cls.class_code} - {cls.class_name}"
+    faculty_notices = Notice.query.filter(
+        Notice.class_id == class_id,
+        Notice.faculty_id == cls.faculty_id,
+    ).order_by(Notice.id.desc()).all()
+
+    return [
+        {
+            "id": n.id,
+            "title": n.title,
+            "content": n.content,
+            "source": "Faculty",
+            "class_id": n.class_id,
+            "class_label": class_label,
+            "target_audience": n.target_audience,
+            "posted_by": n.posted_by or "Faculty",
+            "created_at": n.created_at,
+        }
+        for n in faculty_notices
+    ], 200
+
+
+@app.route("/api/student/admin-notices", methods=["GET"])
+@role_required("student")
+def student_admin_notices():
+    return jsonify(_serialize_admin_notices_for_student())
+
+
+@app.route("/api/student/classes/<int:class_id>/notices", methods=["GET"])
+@role_required("student")
+def student_class_notices(class_id):
+    data, status_code = _serialize_class_notices_for_student(session["user_id"], class_id)
+    if status_code == 403:
+        return jsonify({"error": "You are not enrolled in this class."}), 403
+    if status_code == 404:
+        return jsonify({"error": "Class not found."}), 404
+    return jsonify(data)
+
+
+@app.route("/api/student/notices", methods=["GET"])
+@role_required("student")
+def student_notices():
+    class_id = _parse_int(request.args.get("class_id"))
+    if class_id is not None:
+        data, status_code = _serialize_class_notices_for_student(session["user_id"], class_id)
+        if status_code == 403:
+            return jsonify({"error": "You are not enrolled in this class."}), 403
+        if status_code == 404:
+            return jsonify({"error": "Class not found."}), 404
+        return jsonify(data)
+
+    # Default header / global notices endpoint returns ONLY Admin notices
+    return jsonify(_serialize_admin_notices_for_student())
 
 
 # --- STUDENT ROUTINES (CLASS & EXAM) ---
@@ -2110,25 +2835,33 @@ def student_notices():
 def student_routines():
     student_id = session["user_id"]
     enrolled_classes = _get_student_classes(student_id)
-    class_map = {c.id: f"{c.class_code} - {c.class_name}" for c in enrolled_classes}
-    class_ids = list(class_map.keys())
-    if not class_ids:
-        return jsonify({"class_routines": [], "exam_routines": []})
+    enrolled_class_map = {c.id: f"{c.class_code} - {c.class_name}" for c in enrolled_classes}
+    enrolled_class_ids = list(enrolled_class_map.keys())
 
+    all_class_map = enrolled_class_map
     faculty_map = {f.id: f.name for f in Faculty.query.all()}
-    class_routines = ClassRoutine.query.filter(ClassRoutine.class_id.in_(class_ids)).order_by(
-        ClassRoutine.day_of_week.asc(), ClassRoutine.start_time.asc()
-    ).all()
-    exam_routines = ExamRoutine.query.filter(ExamRoutine.class_id.in_(class_ids)).order_by(
-        ExamRoutine.exam_date.asc(), ExamRoutine.start_time.asc()
-    ).all()
+
+    class_routines = (
+        ClassRoutine.query.filter(ClassRoutine.class_id.in_(enrolled_class_ids)).order_by(
+            ClassRoutine.day_of_week.asc(), ClassRoutine.start_time.asc()
+        ).all()
+        if enrolled_class_ids else []
+    )
+
+    # Admin-published exam routines for the student's enrolled classes only
+    exam_routines = (
+        ExamRoutine.query.filter(ExamRoutine.class_id.in_(enrolled_class_ids)).order_by(
+            ExamRoutine.exam_date.asc(), ExamRoutine.start_time.asc()
+        ).all()
+        if enrolled_class_ids else []
+    )
 
     return jsonify({
         "class_routines": [
             {
                 "id": r.id,
                 "class_id": r.class_id,
-                "class_label": class_map.get(r.class_id, f"Class #{r.class_id}"),
+                "class_label": enrolled_class_map.get(r.class_id, f"Class #{r.class_id}"),
                 "day_of_week": r.day_of_week,
                 "start_time": r.start_time,
                 "end_time": r.end_time,
@@ -2142,7 +2875,7 @@ def student_routines():
             {
                 "id": r.id,
                 "class_id": r.class_id,
-                "class_label": class_map.get(r.class_id, f"Class #{r.class_id}"),
+                "class_label": all_class_map.get(r.class_id, f"Class #{r.class_id}"),
                 "exam_name": r.exam_name,
                 "subject": r.subject,
                 "exam_date": r.exam_date,

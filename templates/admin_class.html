@@ -1,0 +1,257 @@
+{% extends "saas_base.html" %}
+
+{% block title %}{{ current_class.class_code }} — {{ current_class.class_name }} | Admin Workspace{% endblock %}
+{% block brand_url %}{{ url_for('admin_dashboard') }}{% endblock %}
+{% block role_chip_class %}chip-primary{% endblock %}
+{% block role_label %}Admin{% endblock %}
+{% block user_role_subtitle %}System Administrator{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
+{% block body_attrs %}data-page="admin-class" data-class-id="{{ current_class.id }}"{% endblock %}
+
+{% block nav_links %}
+    <a href="{{ url_for('admin_dashboard') }}" class="saas-nav-item">
+        <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+    </a>
+    <div class="dropdown">
+        <button class="saas-nav-item dropdown-toggle" type="button" data-bs-toggle="dropdown">
+            <i class="bi bi-layers"></i><span>Modules</span>
+        </button>
+        <ul class="dropdown-menu saas-dropdown mt-2">
+            {% for slug, meta in all_modules.items() %}
+                <li>
+                    <a class="dropdown-item" href="{{ url_for('admin_module_workspace', module=slug) }}">
+                        <i class="bi {{ meta.icon }} me-2"></i>{{ meta.title }}
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+    <a href="{{ url_for('admin_module_workspace', module='classes') }}" class="saas-nav-item active">
+        <i class="bi bi-journal-bookmark"></i><span>Classes</span>
+    </a>
+    <a href="{{ url_for('admin_module_workspace', module='notices') }}" class="saas-nav-item">
+        <i class="bi bi-megaphone"></i><span>Notices</span>
+    </a>
+{% endblock %}
+
+{% block mobile_nav_links %}
+    <a class="dropdown-item" href="{{ url_for('admin_dashboard') }}"><i class="bi bi-grid-1x2 me-2"></i>Dashboard</a>
+    <a class="dropdown-item active" href="{{ url_for('admin_module_workspace', module='classes') }}"><i class="bi bi-journal-bookmark me-2"></i>Classes</a>
+    <a class="dropdown-item" href="{{ url_for('admin_module_workspace', module='notices') }}"><i class="bi bi-megaphone me-2"></i>Notices</a>
+{% endblock %}
+
+{% block breadcrumb_bar %}
+    <div class="saas-breadcrumb-bar">
+        <ol class="saas-breadcrumb">
+            <li><a href="{{ url_for('admin_dashboard') }}">Dashboard</a></li>
+            <li class="sep"><i class="bi bi-chevron-right"></i></li>
+            <li><a href="{{ url_for('admin_module_workspace', module='classes') }}">Classes &amp; Enrollments</a></li>
+            <li class="sep"><i class="bi bi-chevron-right"></i></li>
+            <li class="current">{{ current_class.class_code }} — {{ current_class.class_name }}</li>
+        </ol>
+
+        <div class="dropdown">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                <i class="bi bi-arrow-left-right me-1"></i>Switch Class
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end saas-dropdown mt-1">
+                {% for cls in all_classes %}
+                    <li>
+                        <a class="dropdown-item {% if cls.id == current_class.id %}active{% endif %}"
+                           href="{{ url_for('admin_class_workspace', class_id=cls.id) }}">
+                            <strong>{{ cls.class_code }}</strong> — {{ cls.class_name }}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <!-- Class Hero Banner -->
+    <div class="workspace-banner">
+        <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+            <div>
+                <span class="workspace-card-code mb-2">{{ current_class.class_code }}</span>
+                <h1 class="saas-page-title mb-2" id="classWorkspaceName">{{ current_class.class_name }}</h1>
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="workspace-meta-pill"><i class="bi bi-person-video3"></i>Faculty: <span id="classWorkspaceFaculty">{{ faculty_name }}</span></span>
+                    <span class="workspace-meta-pill"><i class="bi bi-people"></i><span id="classWorkspaceCount">{{ enrolled_count }}</span> Enrolled Student(s)</span>
+                    {% if current_class.department %}
+                        <span class="workspace-meta-pill"><i class="bi bi-diagram-3"></i>{{ current_class.department }}</span>
+                    {% endif %}
+                    {% if current_class.semester %}
+                        <span class="workspace-meta-pill"><i class="bi bi-layers"></i>Semester {{ current_class.semester }}</span>
+                    {% endif %}
+                    {% if current_class.room_no %}
+                        <span class="workspace-meta-pill"><i class="bi bi-door-open"></i>Room {{ current_class.room_no }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="quick-action-bar">
+                <button type="button" class="saas-action-btn" id="classWorkspaceEditBtn">
+                    <i class="bi bi-pencil"></i><span>Edit Class</span>
+                </button>
+                <button type="button" class="saas-action-btn primary" id="classWorkspaceAssignBtn">
+                    <i class="bi bi-people"></i><span>Manage Enrollments</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contextual Tabs -->
+    <div class="workspace-tabs-wrap" role="tablist">
+        <button type="button" class="workspace-tab-btn active" data-tab="roster">
+            <i class="bi bi-people"></i><span>Roster &amp; Enrollments</span>
+        </button>
+        <button type="button" class="workspace-tab-btn" data-tab="timetable">
+            <i class="bi bi-calendar-week"></i><span>Timetable</span>
+        </button>
+        <button type="button" class="workspace-tab-btn" data-tab="examinations">
+            <i class="bi bi-calendar2-check"></i><span>Examinations</span>
+        </button>
+        <button type="button" class="workspace-tab-btn" data-tab="attendance">
+            <i class="bi bi-clipboard-data"></i><span>Attendance</span>
+        </button>
+    </div>
+
+    <!-- TAB 1: ROSTER -->
+    <section id="tab-roster" class="workspace-pane">
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">Enrolled Students</h2>
+                <button type="button" class="btn btn-primary btn-sm" id="rosterAssignBtn">
+                    <i class="bi bi-person-plus me-1"></i>Update Faculty &amp; Enrollments
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>ID</th><th>Name</th><th>Email</th><th>Department</th><th>Year / Sem</th><th>Phone</th>
+                        </tr>
+                    </thead>
+                    <tbody id="classRosterTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 2: TIMETABLE -->
+    <section id="tab-timetable" class="workspace-pane" hidden>
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">Class Weekly Timetable</h2>
+                <button type="button" class="btn btn-primary btn-sm" id="addClassRoutineBtn">
+                    <i class="bi bi-plus-lg me-1"></i>Add Timetable Slot
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Day</th><th>Time</th><th>Subject</th><th>Faculty</th><th>Room</th><th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="classRoutineTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 3: EXAMINATIONS -->
+    <section id="tab-examinations" class="workspace-pane" hidden>
+        <div class="saas-card mb-4">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">Scheduled Examinations</h2>
+                <button type="button" class="btn btn-primary btn-sm" id="addExamRoutineBtn">
+                    <i class="bi bi-plus-lg me-1"></i>Schedule Exam
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Exam Name</th><th>Subject</th><th>Date</th><th>Time</th><th>Room</th><th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="examRoutineTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">Recorded Exam Marks</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Exam</th><th>Student</th><th>Subject</th><th>Marks</th><th>Percentage</th><th>Evaluated By</th>
+                        </tr>
+                    </thead>
+                    <tbody id="examMarksTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 4: ATTENDANCE -->
+    <section id="tab-attendance" class="workspace-pane" hidden>
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3"><div class="mini-stat"><span class="text-muted small">Total Records</span><strong id="attTotal">0</strong></div></div>
+            <div class="col-6 col-md-3"><div class="mini-stat"><span class="text-muted small">Present</span><strong class="text-success" id="attPresent">0</strong></div></div>
+            <div class="col-6 col-md-3"><div class="mini-stat"><span class="text-muted small">Absent</span><strong class="text-danger" id="attAbsent">0</strong></div></div>
+            <div class="col-6 col-md-3"><div class="mini-stat"><span class="text-muted small">Attendance %</span><strong class="text-primary" id="attPercent">0%</strong></div></div>
+        </div>
+
+        <div class="saas-card mb-4">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">Attendance Records</h2>
+                <div class="d-flex flex-wrap gap-2">
+                    <input type="date" id="attFilterDate" class="form-control form-control-sm filter-select">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="attClearFilter">Clear</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="openMarkAttendanceBtn">
+                        <i class="bi bi-check2-square me-1"></i>Mark Attendance
+                    </button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Date</th><th>Student</th><th>Status</th><th>Marked By</th><th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendanceTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">Student Attendance Summary</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Student ID</th><th>Student Name</th><th>Present</th><th>Absent</th><th>Late</th><th>Total</th><th>Percentage</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendanceSummaryBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+{% endblock %}
+
+{% block modals %}
+    {% include "_admin_modals.html" %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

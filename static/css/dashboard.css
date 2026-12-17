@@ -18,8 +18,13 @@ body {
     margin: 0;
     color: var(--text-main);
     background-color: var(--bg-surface);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5 {
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
 }
 
 section[id] {
@@ -29,7 +34,23 @@ section[id] {
 /* Header & Navbar */
 .site-header .navbar {
     padding: 0.75rem 0;
-    box-shadow: 0 1px 6px rgba(15, 23, 42, 0.05);
+    background: rgba(255, 255, 255, 0.9) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 1px 6px rgba(15, 23, 42, 0.04);
+}
+
+.brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28);
 }
 
 .brand-icon {
@@ -102,21 +123,22 @@ section[id] {
 
 /* Hero Section */
 .hero-section {
-    padding: 4.5rem 0 5rem;
-    background-color: var(--bg-surface);
+    padding: 5.75rem 0 5.75rem;
+    background: radial-gradient(ellipse at top, #eff6ff 0%, #ffffff 65%);
 }
 
 .hero-title {
-    font-size: 2.5rem;
+    font-size: 2.85rem;
     font-weight: 800;
-    line-height: 1.2;
-    letter-spacing: -0.025em;
+    line-height: 1.18;
+    letter-spacing: -0.03em;
     color: var(--text-main);
 }
 
 .hero-subtitle {
-    font-size: 1.05rem;
+    font-size: 1.08rem;
     color: var(--text-muted);
+    max-width: 660px;
 }
 
 .portal-overview-card {
@@ -158,9 +180,15 @@ section[id] {
 
 /* About Cards */
 .about-card {
-    border-radius: 0.75rem;
+    border-radius: 1rem;
     border-color: var(--border-color) !important;
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 6px 16px rgba(15, 23, 42, 0.03);
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.about-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
 }
 
 .role-kicker {

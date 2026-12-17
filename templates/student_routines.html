@@ -1,0 +1,116 @@
+{% extends "saas_base.html" %}
+
+{% block title %}Timetable — Student Portal | Campus OS{% endblock %}
+{% block brand_url %}{{ url_for('student_dashboard') }}{% endblock %}
+{% block role_chip_class %}chip-violet{% endblock %}
+{% block role_label %}Student{% endblock %}
+{% block user_role_subtitle %}Student Portal{% endblock %}
+{% block user_menu_extra %}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">{% endblock %}
+{% block body_attrs %}data-page="student-routines"{% endblock %}
+
+{% block nav_links %}
+    <a href="{{ url_for('student_dashboard') }}" class="saas-nav-item">
+        <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+    </a>
+    <div class="dropdown">
+        <button class="saas-nav-item dropdown-toggle" type="button" data-bs-toggle="dropdown">
+            <i class="bi bi-journal-bookmark"></i><span>My Classes</span>
+        </button>
+        <ul class="dropdown-menu saas-dropdown mt-2">
+            {% if enrolled_classes %}
+                {% for cls in enrolled_classes %}
+                    <li>
+                        <a class="dropdown-item" href="{{ url_for('student_class_workspace', class_id=cls.id) }}">
+                            <span class="fw-semibold text-primary me-1">{{ cls.class_code }}</span>
+                            <span>{{ cls.class_name }}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            {% else %}
+                <li><span class="dropdown-item-text small text-muted">No classes assigned yet</span></li>
+            {% endif %}
+        </ul>
+    </div>
+    <a href="{{ url_for('student_notices_page') }}" class="saas-nav-item">
+        <i class="bi bi-bell"></i><span>Notices</span>
+    </a>
+    <a href="{{ url_for('student_routines_page') }}" class="saas-nav-item active">
+        <i class="bi bi-calendar-week"></i><span>Timetable</span>
+    </a>
+{% endblock %}
+
+{% block mobile_nav_links %}
+    <a class="dropdown-item" href="{{ url_for('student_dashboard') }}"><i class="bi bi-grid-1x2 me-2"></i>Dashboard</a>
+    <a class="dropdown-item" href="{{ url_for('student_notices_page') }}"><i class="bi bi-bell me-2"></i>Notices</a>
+    <a class="dropdown-item active" href="{{ url_for('student_routines_page') }}"><i class="bi bi-calendar-week me-2"></i>Timetable</a>
+{% endblock %}
+
+{% block breadcrumb_bar %}
+    <div class="saas-breadcrumb-bar">
+        <ol class="saas-breadcrumb">
+            <li><a href="{{ url_for('student_dashboard') }}">Dashboard</a></li>
+            <li class="sep"><i class="bi bi-chevron-right"></i></li>
+            <li class="current">Class &amp; Exam Timetable</li>
+        </ol>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <div class="saas-page-header">
+        <div>
+            <h1 class="saas-page-title">Class &amp; Exam Timetable</h1>
+            <p class="saas-page-subtitle">Your weekly class schedule and Admin-published exam routine for your enrolled classes.</p>
+        </div>
+    </div>
+
+    <div class="saas-card mb-4">
+        <div class="saas-card-header">
+            <h2 class="saas-card-title">Weekly Class Routine</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Class</th>
+                        <th>Day</th>
+                        <th>Time</th>
+                        <th>Subject</th>
+                        <th>Faculty</th>
+                        <th>Room</th>
+                    </tr>
+                </thead>
+                <tbody id="studentClassRoutineBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="saas-card">
+        <div class="saas-card-header">
+            <h2 class="saas-card-title">Exam Routine (Published by Admin)</h2>
+            <input type="search"
+                   id="examRoutineSearch"
+                   class="form-control form-control-sm search-input"
+                   placeholder="Search exam, class, subject, room...">
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Exam Name</th>
+                        <th>Class</th>
+                        <th>Subject</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Room</th>
+                    </tr>
+                </thead>
+                <tbody id="studentExamRoutineBody"></tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/student.js') }}"></script>
+{% endblock %}

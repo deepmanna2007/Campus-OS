@@ -1,0 +1,71 @@
+{% extends "saas_base.html" %}
+
+{% block title %}Admin Notices — Faculty Portal | Campus OS{% endblock %}
+{% block brand_url %}{{ url_for('faculty_dashboard') }}{% endblock %}
+{% block role_chip_class %}chip-emerald{% endblock %}
+{% block role_label %}Faculty{% endblock %}
+{% block user_role_subtitle %}Faculty Portal{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/faculty.css') }}">{% endblock %}
+{% block body_attrs %}data-page="faculty-admin-notices"{% endblock %}
+
+{% block nav_links %}
+    <a href="{{ url_for('faculty_dashboard') }}" class="saas-nav-item">
+        <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+    </a>
+    <div class="dropdown">
+        <button class="saas-nav-item dropdown-toggle" type="button" data-bs-toggle="dropdown">
+            <i class="bi bi-journal-bookmark"></i><span>My Classes</span>
+        </button>
+        <ul class="dropdown-menu saas-dropdown mt-2">
+            {% if assigned_classes %}
+                {% for cls in assigned_classes %}
+                    <li>
+                        <a class="dropdown-item" href="{{ url_for('faculty_class_workspace', class_id=cls.id) }}">
+                            <span class="fw-semibold text-primary me-1">{{ cls.class_code }}</span>
+                            <span>{{ cls.class_name }}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            {% else %}
+                <li><span class="dropdown-item-text small text-muted">No classes assigned yet</span></li>
+            {% endif %}
+        </ul>
+    </div>
+    <a href="{{ url_for('faculty_admin_notices_page') }}" class="saas-nav-item active">
+        <i class="bi bi-bell"></i><span>Admin Notices</span>
+    </a>
+{% endblock %}
+
+{% block mobile_nav_links %}
+    <a class="dropdown-item" href="{{ url_for('faculty_dashboard') }}"><i class="bi bi-grid-1x2 me-2"></i>Dashboard</a>
+    <a class="dropdown-item active" href="{{ url_for('faculty_admin_notices_page') }}"><i class="bi bi-bell me-2"></i>Admin Notices</a>
+{% endblock %}
+
+{% block breadcrumb_bar %}
+    <div class="saas-breadcrumb-bar">
+        <ol class="saas-breadcrumb">
+            <li><a href="{{ url_for('faculty_dashboard') }}">Dashboard</a></li>
+            <li class="sep"><i class="bi bi-chevron-right"></i></li>
+            <li class="current">Admin Notices</li>
+        </ol>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <div class="saas-page-header">
+        <div>
+            <h1 class="saas-page-title">Official Admin Notices</h1>
+            <p class="saas-page-subtitle">Announcements published by the College Administration for faculty members.</p>
+        </div>
+    </div>
+
+    <div class="saas-card">
+        <div class="saas-card-body">
+            <div id="adminNoticesContainer" class="row g-3"></div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/faculty.js') }}"></script>
+{% endblock %}

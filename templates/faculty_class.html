@@ -1,0 +1,545 @@
+{% extends "saas_base.html" %}
+
+{% block title %}{{ current_class.class_code }} — {{ current_class.class_name }} | Faculty Workspace{% endblock %}
+{% block brand_url %}{{ url_for('faculty_dashboard') }}{% endblock %}
+{% block role_chip_class %}chip-emerald{% endblock %}
+{% block role_label %}Faculty{% endblock %}
+{% block user_role_subtitle %}Faculty Portal{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/faculty.css') }}">{% endblock %}
+{% block body_attrs %}data-page="faculty-class" data-class-id="{{ current_class.id }}"{% endblock %}
+
+{% block nav_links %}
+    <a href="{{ url_for('faculty_dashboard') }}" class="saas-nav-item">
+        <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+    </a>
+    <div class="dropdown">
+        <button class="saas-nav-item active dropdown-toggle" type="button" data-bs-toggle="dropdown">
+            <i class="bi bi-journal-bookmark"></i><span>My Classes</span>
+        </button>
+        <ul class="dropdown-menu saas-dropdown mt-2">
+            {% for cls in assigned_classes %}
+                <li>
+                    <a class="dropdown-item {% if cls.id == current_class.id %}active{% endif %}"
+                       href="{{ url_for('faculty_class_workspace', class_id=cls.id) }}">
+                        <span class="fw-semibold me-1">{{ cls.class_code }}</span>
+                        <span>{{ cls.class_name }}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+    <a href="{{ url_for('faculty_admin_notices_page') }}" class="saas-nav-item">
+        <i class="bi bi-bell"></i><span>Admin Notices</span>
+    </a>
+{% endblock %}
+
+{% block mobile_nav_links %}
+    <a class="dropdown-item" href="{{ url_for('faculty_dashboard') }}"><i class="bi bi-grid-1x2 me-2"></i>Dashboard</a>
+    <a class="dropdown-item" href="{{ url_for('faculty_admin_notices_page') }}"><i class="bi bi-bell me-2"></i>Admin Notices</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header">Switch Class</h6>
+    {% for cls in assigned_classes %}
+        <a class="dropdown-item {% if cls.id == current_class.id %}active{% endif %}"
+           href="{{ url_for('faculty_class_workspace', class_id=cls.id) }}">
+            {{ cls.class_code }} — {{ cls.class_name }}
+        </a>
+    {% endfor %}
+{% endblock %}
+
+{% block breadcrumb_bar %}
+    <div class="saas-breadcrumb-bar">
+        <ol class="saas-breadcrumb">
+            <li><a href="{{ url_for('faculty_dashboard') }}">Dashboard</a></li>
+            <li class="sep"><i class="bi bi-chevron-right"></i></li>
+            <li><a href="{{ url_for('faculty_dashboard') }}#my-classes">My Classes</a></li>
+            <li class="sep"><i class="bi bi-chevron-right"></i></li>
+            <li class="current">{{ current_class.class_code }} — {{ current_class.class_name }}</li>
+        </ol>
+
+        <!-- <div class="dropdown">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                <i class="bi bi-arrow-left-right me-1"></i>Switch Class
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end saas-dropdown mt-1">
+                {% for cls in assigned_classes %}
+                    <li>
+                        <a class="dropdown-item {% if cls.id == current_class.id %}active{% endif %}"
+                           href="{{ url_for('faculty_class_workspace', class_id=cls.id) }}">
+                            <strong>{{ cls.class_code }}</strong> — {{ cls.class_name }}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div> -->
+    </div>
+{% endblock %}
+
+{% block content %}
+    <!-- Class Hero Banner -->
+    <div class="workspace-banner">
+        <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+            <div>
+                <span class="workspace-card-code mb-2">{{ current_class.class_code }}</span>
+                <h1 class="saas-page-title mb-2">{{ current_class.class_name }}</h1>
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="workspace-meta-pill"><i class="bi bi-people"></i>{{ enrolled_count }} Enrolled Student(s)</span>
+                    {% if current_class.department %}
+                        <span class="workspace-meta-pill"><i class="bi bi-diagram-3"></i>{{ current_class.department }}</span>
+                    {% endif %}
+                    {% if current_class.semester %}
+                        <span class="workspace-meta-pill"><i class="bi bi-layers"></i>Semester {{ current_class.semester }}</span>
+                    {% endif %}
+                    {% if current_class.room_no %}
+                        <span class="workspace-meta-pill"><i class="bi bi-door-open"></i>Room {{ current_class.room_no }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            <!-- <div class="quick-action-bar">
+                <button type="button" class="saas-action-btn" id="quickAddAssignmentBtn">
+                    <i class="bi bi-file-earmark-plus"></i><span>New Assignment</span>
+                </button>
+                <button type="button" class="saas-action-btn" id="quickAddNoteBtn">
+                    <i class="bi bi-cloud-arrow-up"></i><span>Upload Note</span>
+                </button>
+                <button type="button" class="saas-action-btn primary" id="quickAddExamMarkBtn">
+                    <i class="bi bi-award"></i><span>Add Marks</span>
+                </button>
+            </div> -->
+        </div>
+    </div>
+
+    <!-- Contextual Workspace Tabs -->
+    <div class="workspace-tabs-wrap" role="tablist" aria-label="Faculty Class Workspace">
+        <button type="button" class="workspace-tab-btn active" data-tab="attendance">
+            <i class="bi bi-clipboard-check"></i><span>Take Attendance</span>
+        </button>
+        <button type="button" class="workspace-tab-btn" data-tab="assignments">
+            <i class="bi bi-file-earmark-text"></i><span>Manage Assignments</span>
+            <span class="badge bg-success-subtle text-success ms-1" id="tabSubmissionsCount">0</span>
+        </button>
+        <button type="button" class="workspace-tab-btn" data-tab="notes">
+            <i class="bi bi-cloud-arrow-up"></i><span>Upload Study Notes</span>
+        </button>
+        <button type="button" class="workspace-tab-btn" data-tab="exam-marks">
+            <i class="bi bi-award"></i><span>Evaluate Exam Marks</span>
+        </button>
+        <button type="button" class="workspace-tab-btn" data-tab="class-notices">
+            <i class="bi bi-megaphone"></i><span>Post Class Notices</span>
+        </button>
+    </div>
+
+    <!-- TAB 1: TAKE ATTENDANCE -->
+    <section id="tab-attendance" class="workspace-pane">
+        <div class="saas-card mb-4">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">Take / Update Daily Attendance</h2>
+                <span class="small text-muted">{{ current_class.class_code }}</span>
+            </div>
+            <div class="saas-card-body">
+                <form id="takeAttendanceForm">
+                    <input type="hidden" id="attTakeClass" value="{{ current_class.id }}">
+                    <div class="row g-3 align-items-end mb-3">
+                        <div class="col-md-5">
+                            <label class="form-label small fw-semibold">Date *</label>
+                            <input type="date" id="attTakeDate" class="form-control" required>
+                        </div>
+                        <div class="col-md-7 d-flex flex-wrap justify-content-md-end gap-2">
+                            <button type="button" class="btn btn-outline-success btn-sm" id="markAllPresentBtn">
+                                <i class="bi bi-check-all me-1"></i>Mark All Present
+                            </button>
+                            <button type="submit" class="btn btn-primary btn-sm px-3">
+                                <i class="bi bi-check2-circle me-1"></i>Save Attendance
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="attTakeStudentsList" class="border student-list-box"></div>
+                </form>
+            </div>
+        </div>
+
+        <div class="saas-card mb-4">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">Attendance Records</h2>
+                <div class="d-flex flex-wrap gap-2">
+                    <input type="date" id="attFilterDate" class="form-control form-control-sm filter-select">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="attClearFilter">Clear</button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Student</th>
+                            <th>Status</th>
+                            <th>Marked By</th>
+                        </tr>
+                    </thead>
+                    <tbody id="facultyAttTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">Student Attendance Summary</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Student Name</th>
+                            <th>Present</th>
+                            <th>Absent</th>
+                            <th>Late</th>
+                            <th>Total</th>
+                            <th>Percentage</th>
+                        </tr>
+                    </thead>
+                    <tbody id="facultyAttSummaryBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 2: MANAGE ASSIGNMENTS -->
+    <section id="tab-assignments" class="workspace-pane" hidden>
+        <div class="saas-card mb-4">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">Class Assignments</h2>
+                <button type="button" class="btn btn-primary btn-sm" id="addAssignmentBtn">
+                    <i class="bi bi-plus-lg me-1"></i>Give Assignment
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Description</th>
+                            <th>Due Date</th>
+                            <th>Attachment</th>
+                            <th>Submissions</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="assignmentsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">Student Assignment Submissions</h2>
+                <div class="d-flex flex-wrap gap-2">
+                    <select id="subFilterAssignment" class="form-select form-select-sm filter-select">
+                        <option value="">All Assignments</option>
+                    </select>
+                    <input type="search"
+                           id="subSearch"
+                           class="form-control form-control-sm search-input"
+                           placeholder="Search student, ID, assignment, note...">
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Assignment</th>
+                            <th>Student</th>
+                            <th>Submission Note / Answer</th>
+                            <th>Uploaded File</th>
+                            <th>Submitted At</th>
+                        </tr>
+                    </thead>
+                    <tbody id="classSubmissionsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 3: UPLOAD STUDY NOTES -->
+    <section id="tab-notes" class="workspace-pane" hidden>
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">Study Notes &amp; Materials</h2>
+                <button type="button" class="btn btn-primary btn-sm" id="addNoteBtn">
+                    <i class="bi bi-cloud-arrow-up me-1"></i>Upload Study Note
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Description</th>
+                            <th>File</th>
+                            <th>Uploaded</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="notesTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 4: EVALUATE EXAM MARKS -->
+    <section id="tab-exam-marks" class="workspace-pane" hidden>
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <input type="search"
+                       id="markSearch"
+                       class="form-control form-control-sm search-input"
+                       placeholder="Search student, exam, subject...">
+                <button type="button" class="btn btn-primary btn-sm" id="addExamMarkBtn">
+                    <i class="bi bi-plus-lg me-1"></i>Give Marks / Upload Copy
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Exam &amp; Subject</th>
+                            <th>Marks</th>
+                            <th>Remarks</th>
+                            <th>Exam Copy</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="examMarksTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 5: POST CLASS NOTICES -->
+    <section id="tab-class-notices" class="workspace-pane" hidden>
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">Class Notices for {{ current_class.class_code }}</h2>
+                <button type="button" class="btn btn-primary btn-sm" id="addClassNoticeBtn">
+                    <i class="bi bi-plus-lg me-1"></i>Post Class Notice
+                </button>
+            </div>
+            <div class="saas-card-body">
+                <div id="classNoticesContainer" class="row g-3"></div>
+            </div>
+        </div>
+    </section>
+{% endblock %}
+
+{% block modals %}
+<!-- Assignment Submissions Detail Modal -->
+<div class="modal fade" id="submissionsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0" id="submissionsModalTitle">Assignment Submissions</h5>
+                    <small class="text-muted" id="submissionsModalSubtitle"></small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 mb-3">
+                    <div class="col-4">
+                        <div class="mini-stat text-center">
+                            <span class="text-muted small">Submitted</span>
+                            <strong class="text-success" id="subModalSubmitted">0</strong>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="mini-stat text-center">
+                            <span class="text-muted small">Pending</span>
+                            <strong class="text-warning" id="subModalPending">0</strong>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="mini-stat text-center">
+                            <span class="text-muted small">Total Students</span>
+                            <strong id="subModalTotal">0</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold small text-uppercase text-muted mb-2">Submitted Students</h6>
+                <div class="table-responsive border rounded mb-3">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Notes / Answer</th>
+                                <th>Uploaded File</th>
+                                <th>Submitted At</th>
+                            </tr>
+                        </thead>
+                        <tbody id="submissionsModalBody"></tbody>
+                    </table>
+                </div>
+
+                <h6 class="fw-bold small text-uppercase text-muted mb-2">Pending Students</h6>
+                <div id="submissionsPendingList" class="small text-muted"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Assignment Modal -->
+<div class="modal fade" id="assignmentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="assignmentForm" enctype="multipart/form-data">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="assignmentModalTitle">Give Assignment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="assignmentEditId">
+                <input type="hidden" id="assignmentClass" value="{{ current_class.id }}">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Assignment Title *</label>
+                    <input type="text" class="form-control" id="assignmentTitle" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Instructions / Description</label>
+                    <textarea class="form-control" id="assignmentDesc" rows="3"></textarea>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Due Date</label>
+                        <input type="date" class="form-control" id="assignmentDueDate">
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label small fw-semibold">Attachment (optional)</label>
+                        <input type="file" class="form-control" id="assignmentFile">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Assignment</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Upload Study Note Modal -->
+<div class="modal fade" id="noteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="noteForm" enctype="multipart/form-data">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Upload Study Notes</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="noteClass" value="{{ current_class.id }}">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Note Title *</label>
+                    <input type="text" class="form-control" id="noteTitle" placeholder="e.g. Unit 3 - Deadlocks Notes" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Description</label>
+                    <textarea class="form-control" id="noteDesc" rows="2"></textarea>
+                </div>
+                <div class="mb-0">
+                    <label class="form-label small fw-semibold">Upload File (PDF, DOC, PPT, Image, ZIP) *</label>
+                    <input type="file" class="form-control" id="noteFile" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Upload Note</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Exam Mark & Exam Copy Modal -->
+<div class="modal fade" id="examMarkModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="examMarkForm" enctype="multipart/form-data">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="examMarkModalTitle">Give Exam Marks &amp; Upload Copy</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="markEditId">
+                <input type="hidden" id="markClass" value="{{ current_class.id }}">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Student *</label>
+                        <select class="form-select" id="markStudent" required></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Exam Name *</label>
+                        <input type="text" class="form-control" id="markExamName" placeholder="e.g. Mid-Term Exam" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Subject *</label>
+                        <input type="text" class="form-control" id="markSubject" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Marks Obtained *</label>
+                        <input type="number" step="0.5" min="0" class="form-control" id="markObtained" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Max Marks *</label>
+                        <input type="number" step="0.5" min="1" class="form-control" id="markMax" value="100" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Remarks</label>
+                        <input type="text" class="form-control" id="markRemarks" placeholder="Optional feedback for student">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Upload Checked Exam Copy (PDF / Image)</label>
+                        <input type="file" class="form-control" id="markCopyFile">
+                        <div class="form-text" id="markExistingCopyNote"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Marks &amp; Copy</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Class Notice Modal -->
+<div class="modal fade" id="classNoticeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="classNoticeForm">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="classNoticeModalTitle">Post Notice for {{ current_class.class_code }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="classNoticeEditId">
+                <input type="hidden" id="classNoticeClass" value="{{ current_class.id }}">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Notice Title *</label>
+                    <input type="text" class="form-control" id="classNoticeTitle" required>
+                </div>
+                <div class="mb-0">
+                    <label class="form-label small fw-semibold">Message *</label>
+                    <textarea class="form-control" id="classNoticeContent" rows="4" required></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Publish Notice</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/faculty.js') }}?v=2"></script>
+{% endblock %}

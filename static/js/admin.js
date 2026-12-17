@@ -1,27 +1,21 @@
-// Campus OS — Admin Dashboard Controller
+// Campus OS — Admin SaaS Overview, Module & Class Workspace Controller
 
 const state = {
+    page: "",
+    activeModule: "",
+    classId: null,
     faculty: [],
     students: [],
+    departments: [],
+    classrooms: [],
     classes: [],
     classRoutines: [],
     examRoutines: [],
+    examMarks: [],
     notices: [],
     attendance: { stats: {}, student_summary: [], records: [] },
 };
 
-const SECTION_TITLES = {
-    overview: "Overview",
-    faculty: "Faculty Profiles",
-    students: "Student Profiles",
-    classes: "Classes & Assignments",
-    "class-routine": "Class Routine",
-    "exam-routine": "Exam Routine",
-    attendance: "Attendance Data",
-    notices: "Notices",
-};
-
-// Utility: Safe HTML escaping
 function escapeHtml(value) {
     return String(value ?? "")
         .replace(/&/g, "&amp;")
@@ -31,7 +25,6 @@ function escapeHtml(value) {
         .replace(/'/g, "&#39;");
 }
 
-// Utility: API fetch wrapper
 async function apiFetch(url, options = {}) {
     const config = {
         headers: { "Content-Type": "application/json" },
@@ -45,12 +38,11 @@ async function apiFetch(url, options = {}) {
     return data;
 }
 
-// Utility: Show inline alert
 function showAlert(message, type = "success") {
     const host = document.getElementById("alertHost");
     if (!host) return;
     host.innerHTML = `
-        <div class="alert alert-${type} alert-dismissible fade show py-2 px-3 mb-0" role="alert">
+        <div class="alert alert-${type} alert-dismissible fade show saas-alert py-2 px-3 mb-0" role="alert">
             ${escapeHtml(message)}
             <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
         </div>
@@ -67,55 +59,65 @@ function getModal(id) {
     return bootstrap.Modal.getOrCreateInstance(document.getElementById(id));
 }
 
-// Navigation between sidebar sections
-function switchSection(sectionName) {
-    document.querySelectorAll(".admin-section").forEach((sec) => {
-        const active = sec.id === `section-${sectionName}`;
-        sec.hidden = !active;
-        sec.classList.toggle("active", active);
+function setText(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+}
+
+function switchWorkspaceTab(tabName) {
+    const target = document.getElementById(`tab-${tabName}`);
+    if (!target) return;
+    document.querySelectorAll(".workspace-pane").forEach((pane) => {
+        pane.hidden = pane.id !== `tab-${tabName}`;
     });
-
-    document.querySelectorAll(".sidebar-link").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.section === sectionName);
+    document.querySelectorAll(".workspace-tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
     });
-
-    const titleEl = document.getElementById("pageTitle");
-    if (titleEl) {
-        titleEl.textContent = SECTION_TITLES[sectionName] || "Admin Dashboard";
-    }
-
-    // Close mobile sidebar if open
-    document.getElementById("adminSidebar")?.classList.remove("open");
-    document.getElementById("sidebarBackdrop")?.classList.remove("show");
 }
 
 // ================= LOADERS =================
 
 async function loadOverview() {
+    if (state.page !== "admin-dashboard") return;
     const data = await apiFetch("/api/admin/overview");
-    document.getElementById("statFaculty").textContent = data.counts.faculty;
-    document.getElementById("statStudents").textContent = data.counts.students;
-    document.getElementById("statClasses").textContent = data.counts.classes;
-    document.getElementById("statAttendanceRate").textContent = `${data.counts.attendance_rate}%`;
+    const c = data.counts;
+
+    setText("statStudents", c.students);
+    setText("statFaculty", c.faculty);
+    setText("statDepartments", c.departments);
+    setText("statClassrooms", c.classrooms);
+    setText("statAttendanceRate", `${c.attendance_rate}%`);
+
+    setText("modCountStudents", `${c.students} record${c.students === 1 ? "" : "s"}`);
+    setText("modCountFaculty", `${c.faculty} record${c.faculty === 1 ? "" : "s"}`);
+    setText("modCountDepartments", `${c.departments} active`);
+    setText("modCountClassrooms", `${c.classrooms} room${c.classrooms === 1 ? "" : "s"}`);
+    setText("modCountClasses", `${c.classes} class${c.classes === 1 ? "" : "es"}`);
+    setText("modCountTimetable", `${c.class_routines} slot${c.class_routines === 1 ? "" : "s"}`);
+    setText("modCountAttendance", `${c.attendance_records} log${c.attendance_records === 1 ? "" : "s"}`);
+    setText("modCountExams", `${c.exam_routines} exam${c.exam_routines === 1 ? "" : "s"}`);
+    setText("modCountNotices", `${c.notices} notice${c.notices === 1 ? "" : "s"}`);
 
     const list = document.getElementById("overviewNoticesList");
-    if (!data.recent_notices.length) {
-        list.innerHTML = `<p class="text-muted mb-0">No notices published yet.</p>`;
-        return;
+    if (list) {
+        if (!data.recent_notices.length) {
+            list.innerHTML = `<p class="text-muted mb-0">No notices published yet.</p>`;
+        } else {
+            list.innerHTML = data.recent_notices
+                .map(
+                    (n) => `
+                    <div class="d-flex justify-content-between align-items-start border-bottom py-2">
+                        <div>
+                            <div class="fw-semibold text-dark">${escapeHtml(n.title)}</div>
+                            <small class="text-muted">${escapeHtml(n.created_at)}</small>
+                        </div>
+                        <span class="badge bg-secondary-subtle text-secondary">${escapeHtml(n.target_audience)}</span>
+                    </div>
+                `
+                )
+                .join("");
+        }
     }
-    list.innerHTML = data.recent_notices
-        .map(
-            (n) => `
-            <div class="d-flex justify-content-between align-items-start border-bottom py-2">
-                <div>
-                    <div class="fw-semibold text-dark">${escapeHtml(n.title)}</div>
-                    <small class="text-muted">${escapeHtml(n.created_at)}</small>
-                </div>
-                <span class="badge bg-secondary-subtle text-secondary">${escapeHtml(n.target_audience)}</span>
-            </div>
-        `
-        )
-        .join("");
 }
 
 async function loadFaculty() {
@@ -127,26 +129,51 @@ async function loadFaculty() {
 async function loadStudents() {
     state.students = await apiFetch("/api/admin/students");
     renderStudentsTable();
+    renderClassRoster();
+}
+
+async function loadDepartments() {
+    state.departments = await apiFetch("/api/admin/departments");
+    renderDepartmentsTable();
+    populateDropdowns();
+}
+
+async function loadClassrooms() {
+    state.classrooms = await apiFetch("/api/admin/classrooms");
+    renderClassroomsTable();
+    populateDropdowns();
 }
 
 async function loadClasses() {
     state.classes = await apiFetch("/api/admin/classes");
     renderClassesTable();
+    renderOverviewClasses();
+    renderClassRoster();
+    updateClassWorkspaceBanner();
     populateDropdowns();
 }
 
 async function loadClassRoutines() {
-    state.classRoutines = await apiFetch("/api/admin/class-routines");
+    const all = await apiFetch("/api/admin/class-routines");
+    state.classRoutines = state.classId ? all.filter((r) => Number(r.class_id) === state.classId) : all;
     renderClassRoutineTable();
 }
 
 async function loadExamRoutines() {
-    state.examRoutines = await apiFetch("/api/admin/exam-routines");
+    const all = await apiFetch("/api/admin/exam-routines");
+    state.examRoutines = state.classId ? all.filter((r) => Number(r.class_id) === state.classId) : all;
     renderExamRoutineTable();
 }
 
+async function loadExamMarks() {
+    const classId = state.classId || document.getElementById("emFilterClass")?.value || "";
+    const qs = classId ? `?class_id=${encodeURIComponent(classId)}` : "";
+    state.examMarks = await apiFetch(`/api/admin/exam-marks${qs}`);
+    renderExamMarksTable();
+}
+
 async function loadAttendance() {
-    const classId = document.getElementById("attFilterClass")?.value || "";
+    const classId = state.classId || document.getElementById("attFilterClass")?.value || "";
     const dateVal = document.getElementById("attFilterDate")?.value || "";
     const params = new URLSearchParams();
     if (classId) params.set("class_id", classId);
@@ -162,24 +189,7 @@ async function loadNotices() {
     renderNotices();
 }
 
-async function loadAllData() {
-    try {
-        await Promise.all([
-            loadOverview(),
-            loadFaculty(),
-            loadStudents(),
-            loadClasses(),
-            loadClassRoutines(),
-            loadExamRoutines(),
-            loadAttendance(),
-            loadNotices(),
-        ]);
-    } catch (err) {
-        showAlert(err.message, "danger");
-    }
-}
-
-// Populate shared Class & Faculty select dropdowns
+// Populate shared dropdowns & datalists
 function populateDropdowns() {
     const facultyOptions =
         `<option value="">-- Unassigned --</option>` +
@@ -187,7 +197,7 @@ function populateDropdowns() {
             .map((f) => `<option value="${f.id}">${escapeHtml(f.name)} (ID: ${f.id})</option>`)
             .join("");
 
-    ["classFaculty", "assignFacultySelect", "crFaculty"].forEach((id) => {
+    ["classFaculty", "assignFacultySelect", "crFaculty", "deptHod"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) {
             const current = el.value;
@@ -196,13 +206,41 @@ function populateDropdowns() {
         }
     });
 
+    const deptSelect = document.getElementById("roomDepartment");
+    if (deptSelect) {
+        const current = deptSelect.value;
+        deptSelect.innerHTML =
+            `<option value="">General / Shared</option>` +
+            state.departments
+                .map((d) => `<option value="${d.id}">${escapeHtml(d.code)} - ${escapeHtml(d.name)}</option>`)
+                .join("");
+        if (current) deptSelect.value = current;
+    }
+
+    const deptDatalist = document.getElementById("departmentDatalist");
+    if (deptDatalist) {
+        deptDatalist.innerHTML = state.departments
+            .map((d) => `<option value="${escapeHtml(d.code)}">${escapeHtml(d.name)}</option>`)
+            .join("");
+    }
+
+    const roomDatalist = document.getElementById("classroomDatalist");
+    if (roomDatalist) {
+        roomDatalist.innerHTML = state.classrooms
+            .map(
+                (r) =>
+                    `<option value="${escapeHtml(r.room_number)}">${escapeHtml(r.room_type)} (Cap: ${r.capacity}${r.building ? `, ${escapeHtml(r.building)}` : ""})</option>`
+            )
+            .join("");
+    }
+
     const classFilterOptions =
         `<option value="">All Classes</option>` +
         state.classes
             .map((c) => `<option value="${c.id}">${escapeHtml(c.class_code)} - ${escapeHtml(c.class_name)}</option>`)
             .join("");
 
-    ["crFilterClass", "erFilterClass", "attFilterClass"].forEach((id) => {
+    ["crFilterClass", "erFilterClass", "emFilterClass", "attFilterClass"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) {
             const current = el.value;
@@ -220,7 +258,7 @@ function populateDropdowns() {
     ["crClass", "erClass", "attMarkClass"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) {
-            const current = el.value;
+            const current = state.classId ? String(state.classId) : el.value;
             el.innerHTML = classRequiredOptions;
             if (current) el.value = current;
         }
@@ -229,9 +267,76 @@ function populateDropdowns() {
 
 // ================= RENDERERS =================
 
+function renderOverviewClasses() {
+    const grid = document.getElementById("overviewClassesGrid");
+    if (!grid) return;
+
+    if (!state.classes.length) {
+        grid.innerHTML = `<div class="col-12 text-muted small">No classes created yet. Click <strong>Create Class</strong> above to get started.</div>`;
+        return;
+    }
+
+    grid.innerHTML = state.classes
+        .slice(0, 6)
+        .map(
+            (c) => `
+            <div class="col-md-6">
+                <a href="/admin/classes/${c.id}" class="admin-class-mini-card">
+                    <div>
+                        <span class="workspace-card-code">${escapeHtml(c.class_code)}</span>
+                        <div class="fw-semibold small mt-1 text-dark">${escapeHtml(c.class_name)}</div>
+                        <div class="text-muted" style="font-size: 0.78rem;">
+                            ${escapeHtml(c.faculty_name)} &bull; ${c.student_count} student(s)
+                        </div>
+                    </div>
+                    <i class="bi bi-arrow-right text-primary"></i>
+                </a>
+            </div>
+        `
+        )
+        .join("");
+}
+
+function updateClassWorkspaceBanner() {
+    if (!state.classId) return;
+    const cls = state.classes.find((c) => Number(c.id) === state.classId);
+    if (!cls) return;
+    setText("classWorkspaceName", cls.class_name);
+    setText("classWorkspaceFaculty", cls.faculty_name);
+    setText("classWorkspaceCount", cls.student_count);
+}
+
+function renderClassRoster() {
+    const tbody = document.getElementById("classRosterTableBody");
+    if (!tbody || !state.classId) return;
+
+    const cls = state.classes.find((c) => Number(c.id) === state.classId);
+    if (!cls || !cls.student_ids.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">No students enrolled in this class yet. Click <strong>Manage Enrollments</strong> to enroll students.</td></tr>`;
+        return;
+    }
+
+    const enrolled = state.students.filter((s) => cls.student_ids.includes(s.id));
+    tbody.innerHTML = enrolled
+        .map(
+            (s) => `
+            <tr>
+                <td><span class="badge bg-light text-dark border">${s.id}</span></td>
+                <td class="fw-semibold">${escapeHtml(s.name)}</td>
+                <td>${escapeHtml(s.email)}</td>
+                <td>${escapeHtml(s.department || "-")}</td>
+                <td>${s.year ? `Year ${s.year}` : "-"} / ${s.semester ? `Sem ${s.semester}` : "-"}</td>
+                <td>${escapeHtml(s.phoneno || "-")}</td>
+            </tr>
+        `
+        )
+        .join("");
+}
+
 function renderFacultyTable() {
-    const q = (document.getElementById("facultySearch")?.value || "").toLowerCase();
     const tbody = document.getElementById("facultyTableBody");
+    if (!tbody) return;
+    const q = (document.getElementById("facultySearch")?.value || "").toLowerCase();
     const rows = state.faculty.filter((f) =>
         `${f.id} ${f.name} ${f.email} ${f.department} ${f.designation} ${f.phoneno}`.toLowerCase().includes(q)
     );
@@ -252,12 +357,8 @@ function renderFacultyTable() {
                 <td>${escapeHtml(f.department || "-")}</td>
                 <td>${escapeHtml(f.designation || "-")}</td>
                 <td class="text-end text-nowrap">
-                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditFaculty(${f.id})">
-                        <i class="bi bi-pencil"></i>
-                    </button>
-                    <button class="btn btn-sm btn-outline-danger" onclick="deleteFaculty(${f.id})">
-                        <i class="bi bi-trash"></i>
-                    </button>
+                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditFaculty(${f.id})"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteFaculty(${f.id})"><i class="bi bi-trash"></i></button>
                 </td>
             </tr>
         `
@@ -266,8 +367,9 @@ function renderFacultyTable() {
 }
 
 function renderStudentsTable() {
-    const q = (document.getElementById("studentSearch")?.value || "").toLowerCase();
     const tbody = document.getElementById("studentTableBody");
+    if (!tbody) return;
+    const q = (document.getElementById("studentSearch")?.value || "").toLowerCase();
     const rows = state.students.filter((s) =>
         `${s.id} ${s.name} ${s.email} ${s.department} ${s.phoneno}`.toLowerCase().includes(q)
     );
@@ -288,12 +390,92 @@ function renderStudentsTable() {
                 <td>${s.year ? `Year ${s.year}` : "-"} / ${s.semester ? `Sem ${s.semester}` : "-"}</td>
                 <td>${escapeHtml(s.phoneno || "-")}</td>
                 <td class="text-end text-nowrap">
-                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditStudent(${s.id})">
-                        <i class="bi bi-pencil"></i>
-                    </button>
-                    <button class="btn btn-sm btn-outline-danger" onclick="deleteStudent(${s.id})">
-                        <i class="bi bi-trash"></i>
-                    </button>
+                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditStudent(${s.id})"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteStudent(${s.id})"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>
+        `
+        )
+        .join("");
+}
+
+function renderDepartmentsTable() {
+    const tbody = document.getElementById("departmentTableBody");
+    if (!tbody) return;
+    const q = (document.getElementById("departmentSearch")?.value || "").toLowerCase();
+    const rows = state.departments.filter((d) =>
+        `${d.code} ${d.name} ${d.hod_name} ${d.building} ${d.description}`.toLowerCase().includes(q)
+    );
+
+    if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">No departments added yet.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = rows
+        .map(
+            (d) => `
+            <tr>
+                <td><span class="badge bg-primary-subtle text-primary">${escapeHtml(d.code)}</span></td>
+                <td>
+                    <div class="fw-semibold">${escapeHtml(d.name)}</div>
+                    ${d.description ? `<small class="text-muted">${escapeHtml(d.description)}</small>` : ""}
+                </td>
+                <td>${escapeHtml(d.hod_name)}</td>
+                <td>${escapeHtml(d.building || "-")}</td>
+                <td><span class="badge bg-success-subtle text-success">${d.faculty_count}</span></td>
+                <td><span class="badge bg-primary-subtle text-primary">${d.student_count}</span></td>
+                <td><span class="badge bg-secondary-subtle text-secondary">${d.classroom_count}</span></td>
+                <td class="text-end text-nowrap">
+                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditDepartment(${d.id})"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteDepartment(${d.id})"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>
+        `
+        )
+        .join("");
+}
+
+function renderClassroomsTable() {
+    const tbody = document.getElementById("classroomTableBody");
+    if (!tbody) return;
+    const q = (document.getElementById("classroomSearch")?.value || "").toLowerCase();
+    const typeFilter = document.getElementById("classroomFilterType")?.value || "";
+    const statusFilter = document.getElementById("classroomFilterStatus")?.value || "";
+
+    const rows = state.classrooms.filter((r) => {
+        if (typeFilter && r.room_type !== typeFilter) return false;
+        if (statusFilter && r.status !== statusFilter) return false;
+        return `${r.room_number} ${r.building} ${r.floor} ${r.room_type} ${r.department_label} ${r.status}`
+            .toLowerCase()
+            .includes(q);
+    });
+
+    if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">No classrooms found.</td></tr>`;
+        return;
+    }
+
+    const statusBadge = (status) => {
+        if (status === "Available") return "bg-success-subtle text-success";
+        if (status === "Occupied") return "bg-warning-subtle text-warning";
+        return "bg-danger-subtle text-danger";
+    };
+
+    tbody.innerHTML = rows
+        .map(
+            (r) => `
+            <tr>
+                <td class="fw-semibold">${escapeHtml(r.room_number)}</td>
+                <td>${escapeHtml(r.building || "-")}${r.floor ? ` <small class="text-muted">(${escapeHtml(r.floor)})</small>` : ""}</td>
+                <td><span class="badge bg-light text-dark border">${escapeHtml(r.room_type)}</span></td>
+                <td><strong>${r.capacity}</strong> seats</td>
+                <td>${escapeHtml(r.department_label)}</td>
+                <td><small class="text-muted">${r.scheduled_slots} slot(s) &bull; ${r.assigned_classes} class(es)</small></td>
+                <td><span class="badge ${statusBadge(r.status)}">${escapeHtml(r.status)}</span></td>
+                <td class="text-end text-nowrap">
+                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditClassroom(${r.id})"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteClassroom(${r.id})"><i class="bi bi-trash"></i></button>
                 </td>
             </tr>
         `
@@ -302,8 +484,9 @@ function renderStudentsTable() {
 }
 
 function renderClassesTable() {
-    const q = (document.getElementById("classSearch")?.value || "").toLowerCase();
     const tbody = document.getElementById("classTableBody");
+    if (!tbody) return;
+    const q = (document.getElementById("classSearch")?.value || "").toLowerCase();
     const rows = state.classes.filter((c) =>
         `${c.class_code} ${c.class_name} ${c.department} ${c.faculty_name} ${c.room_no}`.toLowerCase().includes(q)
     );
@@ -317,22 +500,21 @@ function renderClassesTable() {
         .map(
             (c) => `
             <tr>
-                <td><span class="badge bg-primary-subtle text-primary">${escapeHtml(c.class_code)}</span></td>
-                <td class="fw-semibold">${escapeHtml(c.class_name)}</td>
+                <td><a href="/admin/classes/${c.id}" class="workspace-card-code text-decoration-none">${escapeHtml(c.class_code)}</a></td>
+                <td><a href="/admin/classes/${c.id}" class="fw-semibold text-dark text-decoration-none">${escapeHtml(c.class_name)}</a></td>
                 <td>${escapeHtml(c.department || "-")} ${c.semester ? `(Sem ${c.semester})` : ""}</td>
                 <td>${escapeHtml(c.room_no || "-")}</td>
                 <td>${escapeHtml(c.faculty_name)}</td>
                 <td><span class="badge bg-success-subtle text-success">${c.student_count} enrolled</span></td>
                 <td class="text-end text-nowrap">
+                    <a href="/admin/classes/${c.id}" class="btn btn-sm btn-primary me-1" title="Open Class Workspace">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>Workspace
+                    </a>
                     <button class="btn btn-sm btn-outline-success me-1" onclick="openAssignClass(${c.id})" title="Assign Faculty & Students">
-                        <i class="bi bi-people"></i> Assign
+                        <i class="bi bi-people"></i>
                     </button>
-                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditClass(${c.id})">
-                        <i class="bi bi-pencil"></i>
-                    </button>
-                    <button class="btn btn-sm btn-outline-danger" onclick="deleteClass(${c.id})">
-                        <i class="bi bi-trash"></i>
-                    </button>
+                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditClass(${c.id})"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteClass(${c.id})"><i class="bi bi-trash"></i></button>
                 </td>
             </tr>
         `
@@ -341,18 +523,20 @@ function renderClassesTable() {
 }
 
 function renderClassRoutineTable() {
+    const tbody = document.getElementById("classRoutineTableBody");
+    if (!tbody) return;
     const classFilter = document.getElementById("crFilterClass")?.value || "";
     const dayFilter = document.getElementById("crFilterDay")?.value || "";
-    const tbody = document.getElementById("classRoutineTableBody");
+    const isScoped = Boolean(state.classId);
 
     const rows = state.classRoutines.filter((r) => {
-        if (classFilter && String(r.class_id) !== classFilter) return false;
+        if (!isScoped && classFilter && String(r.class_id) !== classFilter) return false;
         if (dayFilter && r.day_of_week !== dayFilter) return false;
         return true;
     });
 
     if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">No class routine entries found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${isScoped ? 6 : 7}" class="text-center text-muted py-4">No timetable entries found.</td></tr>`;
         return;
     }
 
@@ -360,19 +544,15 @@ function renderClassRoutineTable() {
         .map(
             (r) => `
             <tr>
-                <td class="fw-semibold">${escapeHtml(r.class_label)}</td>
+                ${isScoped ? "" : `<td class="fw-semibold">${escapeHtml(r.class_label)}</td>`}
                 <td><span class="badge bg-light text-dark border">${escapeHtml(r.day_of_week)}</span></td>
                 <td>${escapeHtml(r.start_time)} &ndash; ${escapeHtml(r.end_time)}</td>
-                <td>${escapeHtml(r.subject)}</td>
+                <td class="fw-semibold">${escapeHtml(r.subject)}</td>
                 <td>${escapeHtml(r.faculty_name)}</td>
                 <td>${escapeHtml(r.room_no || "-")}</td>
                 <td class="text-end text-nowrap">
-                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditClassRoutine(${r.id})">
-                        <i class="bi bi-pencil"></i>
-                    </button>
-                    <button class="btn btn-sm btn-outline-danger" onclick="deleteClassRoutine(${r.id})">
-                        <i class="bi bi-trash"></i>
-                    </button>
+                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditClassRoutine(${r.id})"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteClassRoutine(${r.id})"><i class="bi bi-trash"></i></button>
                 </td>
             </tr>
         `
@@ -381,12 +561,14 @@ function renderClassRoutineTable() {
 }
 
 function renderExamRoutineTable() {
-    const classFilter = document.getElementById("erFilterClass")?.value || "";
     const tbody = document.getElementById("examRoutineTableBody");
-    const rows = state.examRoutines.filter((r) => !classFilter || String(r.class_id) === classFilter);
+    if (!tbody) return;
+    const classFilter = document.getElementById("erFilterClass")?.value || "";
+    const isScoped = Boolean(state.classId);
+    const rows = state.examRoutines.filter((r) => isScoped || !classFilter || String(r.class_id) === classFilter);
 
     if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">No exam routine entries found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${isScoped ? 6 : 7}" class="text-center text-muted py-4">No exam schedule entries found.</td></tr>`;
         return;
     }
 
@@ -395,19 +577,47 @@ function renderExamRoutineTable() {
             (r) => `
             <tr>
                 <td class="fw-semibold">${escapeHtml(r.exam_name)}</td>
-                <td>${escapeHtml(r.class_label)}</td>
+                ${isScoped ? "" : `<td>${escapeHtml(r.class_label)}</td>`}
                 <td>${escapeHtml(r.subject)}</td>
                 <td>${escapeHtml(r.exam_date)}</td>
                 <td>${escapeHtml(r.start_time)} &ndash; ${escapeHtml(r.end_time)}</td>
                 <td>${escapeHtml(r.room_no || "-")}</td>
                 <td class="text-end text-nowrap">
-                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditExamRoutine(${r.id})">
-                        <i class="bi bi-pencil"></i>
-                    </button>
-                    <button class="btn btn-sm btn-outline-danger" onclick="deleteExamRoutine(${r.id})">
-                        <i class="bi bi-trash"></i>
-                    </button>
+                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditExamRoutine(${r.id})"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteExamRoutine(${r.id})"><i class="bi bi-trash"></i></button>
                 </td>
+            </tr>
+        `
+        )
+        .join("");
+}
+
+function renderExamMarksTable() {
+    const tbody = document.getElementById("examMarksTableBody");
+    if (!tbody) return;
+    const q = (document.getElementById("emSearch")?.value || "").toLowerCase();
+    const isScoped = Boolean(state.classId);
+
+    const rows = state.examMarks.filter((m) =>
+        `${m.exam_name} ${m.class_label} ${m.student_name} ${m.subject} ${m.faculty_name}`.toLowerCase().includes(q)
+    );
+
+    if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="${isScoped ? 6 : 7}" class="text-center text-muted py-4">No exam marks recorded yet.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = rows
+        .map(
+            (m) => `
+            <tr>
+                <td class="fw-semibold">${escapeHtml(m.exam_name)}</td>
+                ${isScoped ? "" : `<td>${escapeHtml(m.class_label)}</td>`}
+                <td>${escapeHtml(m.student_name)} <small class="text-muted">(#${m.student_id})</small></td>
+                <td>${escapeHtml(m.subject)}</td>
+                <td><strong>${m.marks_obtained}</strong> / ${m.max_marks}</td>
+                <td><span class="badge ${m.percentage >= 40 ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger"}">${m.percentage}%</span></td>
+                <td>${escapeHtml(m.faculty_name)}</td>
             </tr>
         `
         )
@@ -416,65 +626,69 @@ function renderExamRoutineTable() {
 
 function renderAttendance() {
     const { stats, records, student_summary } = state.attendance;
-    document.getElementById("attTotal").textContent = stats.total || 0;
-    document.getElementById("attPresent").textContent = stats.present || 0;
-    document.getElementById("attAbsent").textContent = stats.absent || 0;
-    document.getElementById("attPercent").textContent = `${stats.percentage || 0}%`;
+    setText("attTotal", stats.total || 0);
+    setText("attPresent", stats.present || 0);
+    setText("attAbsent", stats.absent || 0);
+    setText("attPercent", `${stats.percentage || 0}%`);
 
+    const isScoped = Boolean(state.classId);
     const tbody = document.getElementById("attendanceTableBody");
-    if (!records.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">No attendance records found for the selected filter.</td></tr>`;
-    } else {
-        const badgeClass = (status) => {
-            if (status === "Present") return "bg-success-subtle text-success";
-            if (status === "Absent") return "bg-danger-subtle text-danger";
-            return "bg-warning-subtle text-warning";
-        };
-        tbody.innerHTML = records
-            .map(
-                (r) => `
-                <tr>
-                    <td>${escapeHtml(r.date)}</td>
-                    <td>${escapeHtml(r.class_label)}</td>
-                    <td class="fw-semibold">${escapeHtml(r.student_name)} <small class="text-muted">(#${r.student_id})</small></td>
-                    <td><span class="badge ${badgeClass(r.status)}">${escapeHtml(r.status)}</span></td>
-                    <td>${escapeHtml(r.marked_by)}</td>
-                    <td class="text-end">
-                        <button class="btn btn-sm btn-outline-danger" onclick="deleteAttendanceRecord(${r.id})">
-                            <i class="bi bi-trash"></i>
-                        </button>
-                    </td>
-                </tr>
-            `
-            )
-            .join("");
+    if (tbody) {
+        if (!records.length) {
+            tbody.innerHTML = `<tr><td colspan="${isScoped ? 5 : 6}" class="text-center text-muted py-4">No attendance records found.</td></tr>`;
+        } else {
+            const badgeClass = (status) => {
+                if (status === "Present") return "bg-success-subtle text-success";
+                if (status === "Absent") return "bg-danger-subtle text-danger";
+                return "bg-warning-subtle text-warning";
+            };
+            tbody.innerHTML = records
+                .map(
+                    (r) => `
+                    <tr>
+                        <td>${escapeHtml(r.date)}</td>
+                        ${isScoped ? "" : `<td>${escapeHtml(r.class_label)}</td>`}
+                        <td class="fw-semibold">${escapeHtml(r.student_name)} <small class="text-muted">(#${r.student_id})</small></td>
+                        <td><span class="badge ${badgeClass(r.status)}">${escapeHtml(r.status)}</span></td>
+                        <td class="small text-muted">${escapeHtml(r.marked_by)}</td>
+                        <td class="text-end">
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteAttendanceRecord(${r.id})"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                `
+                )
+                .join("");
+        }
     }
 
     const sumBody = document.getElementById("attendanceSummaryBody");
-    if (!student_summary.length) {
-        sumBody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-3">No attendance summary available yet.</td></tr>`;
-    } else {
-        sumBody.innerHTML = student_summary
-            .map(
-                (s) => `
-                <tr>
-                    <td>${s.student_id}</td>
-                    <td class="fw-semibold">${escapeHtml(s.student_name)}</td>
-                    <td class="text-success">${s.present}</td>
-                    <td class="text-danger">${s.absent}</td>
-                    <td class="text-warning">${s.late}</td>
-                    <td>${s.total}</td>
-                    <td><strong>${s.percentage}%</strong></td>
-                </tr>
-            `
-            )
-            .join("");
+    if (sumBody) {
+        if (!student_summary.length) {
+            sumBody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-3">No attendance summary available yet.</td></tr>`;
+        } else {
+            sumBody.innerHTML = student_summary
+                .map(
+                    (s) => `
+                    <tr>
+                        <td>${s.student_id}</td>
+                        <td class="fw-semibold">${escapeHtml(s.student_name)}</td>
+                        <td class="text-success">${s.present}</td>
+                        <td class="text-danger">${s.absent}</td>
+                        <td class="text-warning">${s.late}</td>
+                        <td>${s.total}</td>
+                        <td><strong>${s.percentage}%</strong></td>
+                    </tr>
+                `
+                )
+                .join("");
+        }
     }
 }
 
 function renderNotices() {
-    const filter = document.getElementById("noticeFilterAudience")?.value || "";
     const container = document.getElementById("noticesContainer");
+    if (!container) return;
+    const filter = document.getElementById("noticeFilterAudience")?.value || "";
     const rows = state.notices.filter((n) => !filter || n.target_audience === filter);
 
     if (!rows.length) {
@@ -495,12 +709,8 @@ function renderNotices() {
                     <div class="d-flex justify-content-between align-items-center pt-2 border-top small text-muted">
                         <span>${escapeHtml(n.posted_by)} &bull; ${escapeHtml(n.created_at)}</span>
                         <div>
-                            <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditNotice(${n.id})">
-                                <i class="bi bi-pencil"></i>
-                            </button>
-                            <button class="btn btn-sm btn-outline-danger" onclick="deleteNotice(${n.id})">
-                                <i class="bi bi-trash"></i>
-                            </button>
+                            <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditNotice(${n.id})"><i class="bi bi-pencil"></i></button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteNotice(${n.id})"><i class="bi bi-trash"></i></button>
                         </div>
                     </div>
                 </div>
@@ -510,9 +720,8 @@ function renderNotices() {
         .join("");
 }
 
-// ================= CRUD ACTIONS =================
+// ================= CRUD MODAL OPENERS & DELETES =================
 
-// --- FACULTY ---
 function openAddFaculty() {
     document.getElementById("facultyForm").reset();
     document.getElementById("facultyEditId").value = "";
@@ -545,13 +754,12 @@ window.deleteFaculty = async function (id) {
     try {
         const res = await apiFetch(`/api/admin/faculty/${id}`, { method: "DELETE" });
         showAlert(res.message);
-        await Promise.all([loadFaculty(), loadClasses(), loadClassRoutines(), loadOverview()]);
+        await Promise.all([loadFaculty(), loadOverview()]);
     } catch (err) {
         showAlert(err.message, "danger");
     }
 };
 
-// --- STUDENTS ---
 function openAddStudent() {
     document.getElementById("studentForm").reset();
     document.getElementById("studentEditId").value = "";
@@ -585,13 +793,79 @@ window.deleteStudent = async function (id) {
     try {
         const res = await apiFetch(`/api/admin/students/${id}`, { method: "DELETE" });
         showAlert(res.message);
-        await Promise.all([loadStudents(), loadClasses(), loadAttendance(), loadOverview()]);
+        await Promise.all([loadStudents(), loadOverview()]);
     } catch (err) {
         showAlert(err.message, "danger");
     }
 };
 
-// --- CLASSES & ASSIGNMENTS ---
+function openAddDepartment() {
+    document.getElementById("departmentForm").reset();
+    document.getElementById("departmentEditId").value = "";
+    document.getElementById("departmentModalTitle").textContent = "Add Department";
+    getModal("departmentModal").show();
+}
+
+window.openEditDepartment = function (id) {
+    const d = state.departments.find((x) => x.id === id);
+    if (!d) return;
+    document.getElementById("departmentEditId").value = d.id;
+    document.getElementById("departmentModalTitle").textContent = `Edit Department (${d.code})`;
+    document.getElementById("deptCode").value = d.code;
+    document.getElementById("deptName").value = d.name;
+    document.getElementById("deptHod").value = d.hod_id ?? "";
+    document.getElementById("deptBuilding").value = d.building;
+    document.getElementById("deptDescription").value = d.description;
+    getModal("departmentModal").show();
+};
+
+window.deleteDepartment = async function (id) {
+    if (!confirm("Delete this department? Linked classrooms will become General / Shared.")) return;
+    try {
+        const res = await apiFetch(`/api/admin/departments/${id}`, { method: "DELETE" });
+        showAlert(res.message);
+        await Promise.all([loadDepartments(), loadOverview()]);
+    } catch (err) {
+        showAlert(err.message, "danger");
+    }
+};
+
+function openAddClassroom() {
+    document.getElementById("classroomForm").reset();
+    document.getElementById("classroomEditId").value = "";
+    document.getElementById("classroomModalTitle").textContent = "Add Classroom";
+    document.getElementById("roomCapacity").value = 60;
+    document.getElementById("roomType").value = "Lecture Hall";
+    document.getElementById("roomStatus").value = "Available";
+    getModal("classroomModal").show();
+}
+
+window.openEditClassroom = function (id) {
+    const r = state.classrooms.find((x) => x.id === id);
+    if (!r) return;
+    document.getElementById("classroomEditId").value = r.id;
+    document.getElementById("classroomModalTitle").textContent = `Edit Classroom (${r.room_number})`;
+    document.getElementById("roomNumber").value = r.room_number;
+    document.getElementById("roomType").value = r.room_type;
+    document.getElementById("roomBuilding").value = r.building;
+    document.getElementById("roomFloor").value = r.floor;
+    document.getElementById("roomCapacity").value = r.capacity;
+    document.getElementById("roomStatus").value = r.status;
+    document.getElementById("roomDepartment").value = r.department_id ?? "";
+    getModal("classroomModal").show();
+};
+
+window.deleteClassroom = async function (id) {
+    if (!confirm("Delete this classroom?")) return;
+    try {
+        const res = await apiFetch(`/api/admin/classrooms/${id}`, { method: "DELETE" });
+        showAlert(res.message);
+        await Promise.all([loadClassrooms(), loadOverview()]);
+    } catch (err) {
+        showAlert(err.message, "danger");
+    }
+};
+
 function openAddClass() {
     document.getElementById("classForm").reset();
     document.getElementById("classEditId").value = "";
@@ -614,11 +888,11 @@ window.openEditClass = function (id) {
 };
 
 window.deleteClass = async function (id) {
-    if (!confirm("Delete this class along with its routines and enrollments?")) return;
+    if (!confirm("Delete this class along with its timetable, exams, and enrollments?")) return;
     try {
         const res = await apiFetch(`/api/admin/classes/${id}`, { method: "DELETE" });
         showAlert(res.message);
-        await Promise.all([loadClasses(), loadClassRoutines(), loadExamRoutines(), loadAttendance(), loadOverview()]);
+        await Promise.all([loadClasses(), loadOverview()]);
     } catch (err) {
         showAlert(err.message, "danger");
     }
@@ -656,15 +930,17 @@ window.openAssignClass = function (id) {
     getModal("assignModal").show();
 };
 
-// --- CLASS ROUTINE ---
 function openAddClassRoutine() {
     if (!state.classes.length) {
-        showAlert("Please create at least one class before adding a class routine.", "warning");
+        showAlert("Please create at least one class before creating a timetable entry.", "warning");
         return;
     }
     document.getElementById("classRoutineForm").reset();
     document.getElementById("crEditId").value = "";
-    document.getElementById("crModalTitle").textContent = "Add Class Routine";
+    document.getElementById("crModalTitle").textContent = "Create Timetable Entry";
+    if (state.classId) {
+        document.getElementById("crClass").value = String(state.classId);
+    }
     getModal("classRoutineModal").show();
 }
 
@@ -672,7 +948,7 @@ window.openEditClassRoutine = function (id) {
     const r = state.classRoutines.find((x) => x.id === id);
     if (!r) return;
     document.getElementById("crEditId").value = r.id;
-    document.getElementById("crModalTitle").textContent = "Edit Class Routine";
+    document.getElementById("crModalTitle").textContent = "Edit Timetable Entry";
     document.getElementById("crClass").value = r.class_id;
     document.getElementById("crDay").value = r.day_of_week;
     document.getElementById("crStart").value = r.start_time;
@@ -684,7 +960,7 @@ window.openEditClassRoutine = function (id) {
 };
 
 window.deleteClassRoutine = async function (id) {
-    if (!confirm("Delete this class routine entry?")) return;
+    if (!confirm("Delete this timetable entry?")) return;
     try {
         const res = await apiFetch(`/api/admin/class-routines/${id}`, { method: "DELETE" });
         showAlert(res.message);
@@ -694,15 +970,17 @@ window.deleteClassRoutine = async function (id) {
     }
 };
 
-// --- EXAM ROUTINE ---
 function openAddExamRoutine() {
     if (!state.classes.length) {
-        showAlert("Please create at least one class before adding an exam routine.", "warning");
+        showAlert("Please create at least one class before scheduling an examination.", "warning");
         return;
     }
     document.getElementById("examRoutineForm").reset();
     document.getElementById("erEditId").value = "";
-    document.getElementById("erModalTitle").textContent = "Add Exam Routine";
+    document.getElementById("erModalTitle").textContent = "Schedule Exam";
+    if (state.classId) {
+        document.getElementById("erClass").value = String(state.classId);
+    }
     getModal("examRoutineModal").show();
 }
 
@@ -710,7 +988,7 @@ window.openEditExamRoutine = function (id) {
     const r = state.examRoutines.find((x) => x.id === id);
     if (!r) return;
     document.getElementById("erEditId").value = r.id;
-    document.getElementById("erModalTitle").textContent = "Edit Exam Routine";
+    document.getElementById("erModalTitle").textContent = "Edit Exam Schedule";
     document.getElementById("erClass").value = r.class_id;
     document.getElementById("erExamName").value = r.exam_name;
     document.getElementById("erSubject").value = r.subject;
@@ -722,7 +1000,7 @@ window.openEditExamRoutine = function (id) {
 };
 
 window.deleteExamRoutine = async function (id) {
-    if (!confirm("Delete this exam routine entry?")) return;
+    if (!confirm("Delete this exam schedule entry?")) return;
     try {
         const res = await apiFetch(`/api/admin/exam-routines/${id}`, { method: "DELETE" });
         showAlert(res.message);
@@ -732,14 +1010,14 @@ window.deleteExamRoutine = async function (id) {
     }
 };
 
-// --- ATTENDANCE ---
 function renderAttendanceMarkRows() {
-    const classId = Number(document.getElementById("attMarkClass").value);
+    const classId = Number(document.getElementById("attMarkClass")?.value);
     const cls = state.classes.find((c) => c.id === classId);
     const container = document.getElementById("attStudentRows");
+    if (!container) return;
 
     if (!cls || !cls.student_ids.length) {
-        container.innerHTML = `<div class="text-muted small p-2">No students are assigned to this class yet. Assign students in the Classes section first.</div>`;
+        container.innerHTML = `<div class="text-muted small p-2">No students are enrolled in this class yet.</div>`;
         return;
     }
 
@@ -765,11 +1043,14 @@ function renderAttendanceMarkRows() {
 
 function openMarkAttendance() {
     if (!state.classes.length) {
-        showAlert("Please create a class and assign students first.", "warning");
+        showAlert("Please create a class and enroll students first.", "warning");
         return;
     }
     const today = new Date().toISOString().split("T")[0];
     document.getElementById("attMarkDate").value = today;
+    if (state.classId) {
+        document.getElementById("attMarkClass").value = String(state.classId);
+    }
     renderAttendanceMarkRows();
     getModal("markAttendanceModal").show();
 }
@@ -785,7 +1066,6 @@ window.deleteAttendanceRecord = async function (id) {
     }
 };
 
-// --- NOTICES ---
 function openAddNotice() {
     document.getElementById("noticeForm").reset();
     document.getElementById("noticeEditId").value = "";
@@ -815,46 +1095,75 @@ window.deleteNotice = async function (id) {
     }
 };
 
-// ================= EVENT BINDINGS =================
+// ================= BOOTSTRAP & EVENT BINDINGS =================
 
-document.addEventListener("DOMContentLoaded", () => {
-    // Sidebar navigation
-    document.querySelectorAll(".sidebar-link, .quick-nav").forEach((btn) => {
-        btn.addEventListener("click", () => switchSection(btn.dataset.section));
+document.addEventListener("DOMContentLoaded", async () => {
+    state.page = document.body.dataset.page || "";
+    state.activeModule = document.body.dataset.module || "";
+    state.classId = document.body.dataset.classId ? Number(document.body.dataset.classId) : null;
+
+    // Workspace tabs (Examinations module & Admin Class Workspace)
+    document.querySelectorAll(".workspace-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            switchWorkspaceTab(btn.dataset.tab);
+            if (history.replaceState) {
+                history.replaceState(null, "", `#${btn.dataset.tab}`);
+            }
+        });
     });
 
-    // Mobile sidebar toggle
-    const sidebar = document.getElementById("adminSidebar");
-    const backdrop = document.getElementById("sidebarBackdrop");
-    document.getElementById("sidebarToggle")?.addEventListener("click", () => {
-        sidebar.classList.toggle("open");
-        backdrop.classList.toggle("show");
+    const initialHash = window.location.hash.replace("#", "").trim();
+    if (initialHash && document.getElementById(`tab-${initialHash}`)) {
+        switchWorkspaceTab(initialHash);
+    }
+
+    // Dashboard Quick Action buttons
+    document.getElementById("quickAddStudentBtn")?.addEventListener("click", openAddStudent);
+    document.getElementById("quickAddFacultyBtn")?.addEventListener("click", openAddFaculty);
+    document.getElementById("quickAddClassBtn")?.addEventListener("click", openAddClass);
+    document.getElementById("quickCreateTimetableBtn")?.addEventListener("click", openAddClassRoutine);
+
+    // Class Workspace top buttons
+    document.getElementById("classWorkspaceEditBtn")?.addEventListener("click", () => {
+        if (state.classId) openEditClass(state.classId);
     });
-    backdrop?.addEventListener("click", () => {
-        sidebar.classList.remove("open");
-        backdrop.classList.remove("show");
+    document.getElementById("classWorkspaceAssignBtn")?.addEventListener("click", () => {
+        if (state.classId) openAssignClass(state.classId);
+    });
+    document.getElementById("rosterAssignBtn")?.addEventListener("click", () => {
+        if (state.classId) openAssignClass(state.classId);
     });
 
     // Search & filter listeners
     document.getElementById("facultySearch")?.addEventListener("input", renderFacultyTable);
     document.getElementById("studentSearch")?.addEventListener("input", renderStudentsTable);
+    document.getElementById("departmentSearch")?.addEventListener("input", renderDepartmentsTable);
+    document.getElementById("classroomSearch")?.addEventListener("input", renderClassroomsTable);
+    document.getElementById("classroomFilterType")?.addEventListener("change", renderClassroomsTable);
+    document.getElementById("classroomFilterStatus")?.addEventListener("change", renderClassroomsTable);
     document.getElementById("classSearch")?.addEventListener("input", renderClassesTable);
     document.getElementById("crFilterClass")?.addEventListener("change", renderClassRoutineTable);
     document.getElementById("crFilterDay")?.addEventListener("change", renderClassRoutineTable);
     document.getElementById("erFilterClass")?.addEventListener("change", renderExamRoutineTable);
+    document.getElementById("emFilterClass")?.addEventListener("change", loadExamMarks);
+    document.getElementById("emSearch")?.addEventListener("input", renderExamMarksTable);
     document.getElementById("noticeFilterAudience")?.addEventListener("change", renderNotices);
 
     document.getElementById("attFilterClass")?.addEventListener("change", loadAttendance);
     document.getElementById("attFilterDate")?.addEventListener("change", loadAttendance);
     document.getElementById("attClearFilter")?.addEventListener("click", () => {
-        document.getElementById("attFilterClass").value = "";
-        document.getElementById("attFilterDate").value = "";
+        const clsEl = document.getElementById("attFilterClass");
+        const dateEl = document.getElementById("attFilterDate");
+        if (clsEl) clsEl.value = "";
+        if (dateEl) dateEl.value = "";
         loadAttendance();
     });
 
-    // Add button listeners
+    // Module Add buttons
     document.getElementById("addFacultyBtn")?.addEventListener("click", openAddFaculty);
     document.getElementById("addStudentBtn")?.addEventListener("click", openAddStudent);
+    document.getElementById("addDepartmentBtn")?.addEventListener("click", openAddDepartment);
+    document.getElementById("addClassroomBtn")?.addEventListener("click", openAddClassroom);
     document.getElementById("addClassBtn")?.addEventListener("click", openAddClass);
     document.getElementById("addClassRoutineBtn")?.addEventListener("click", openAddClassRoutine);
     document.getElementById("addExamRoutineBtn")?.addEventListener("click", openAddExamRoutine);
@@ -900,7 +1209,7 @@ document.addEventListener("DOMContentLoaded", () => {
             );
             getModal("facultyModal").hide();
             showAlert(res.message);
-            await Promise.all([loadFaculty(), loadClasses(), loadOverview()]);
+            await Promise.all([loadFaculty(), loadOverview()]);
         } catch (err) {
             showAlert(err.message, "danger");
         }
@@ -927,6 +1236,54 @@ document.addEventListener("DOMContentLoaded", () => {
             getModal("studentModal").hide();
             showAlert(res.message);
             await Promise.all([loadStudents(), loadOverview()]);
+        } catch (err) {
+            showAlert(err.message, "danger");
+        }
+    });
+
+    document.getElementById("departmentForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById("departmentEditId").value;
+        const payload = {
+            code: document.getElementById("deptCode").value,
+            name: document.getElementById("deptName").value,
+            hod_id: document.getElementById("deptHod").value,
+            building: document.getElementById("deptBuilding").value,
+            description: document.getElementById("deptDescription").value,
+        };
+        try {
+            const res = await apiFetch(
+                editId ? `/api/admin/departments/${editId}` : "/api/admin/departments",
+                { method: editId ? "PUT" : "POST", body: JSON.stringify(payload) }
+            );
+            getModal("departmentModal").hide();
+            showAlert(res.message);
+            await Promise.all([loadDepartments(), loadOverview()]);
+        } catch (err) {
+            showAlert(err.message, "danger");
+        }
+    });
+
+    document.getElementById("classroomForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById("classroomEditId").value;
+        const payload = {
+            room_number: document.getElementById("roomNumber").value,
+            room_type: document.getElementById("roomType").value,
+            building: document.getElementById("roomBuilding").value,
+            floor: document.getElementById("roomFloor").value,
+            capacity: document.getElementById("roomCapacity").value,
+            status: document.getElementById("roomStatus").value,
+            department_id: document.getElementById("roomDepartment").value,
+        };
+        try {
+            const res = await apiFetch(
+                editId ? `/api/admin/classrooms/${editId}` : "/api/admin/classrooms",
+                { method: editId ? "PUT" : "POST", body: JSON.stringify(payload) }
+            );
+            getModal("classroomModal").hide();
+            showAlert(res.message);
+            await Promise.all([loadClassrooms(), loadOverview()]);
         } catch (err) {
             showAlert(err.message, "danger");
         }
@@ -1079,6 +1436,45 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Initial load
-    loadAllData();
+    // Smart page-specific data loading
+    try {
+        if (state.page === "admin-dashboard") {
+            await Promise.all([loadOverview(), loadFaculty(), loadDepartments(), loadClassrooms(), loadClasses()]);
+        } else if (state.page === "admin-class") {
+            await Promise.all([
+                loadFaculty(),
+                loadStudents(),
+                loadDepartments(),
+                loadClassrooms(),
+                loadClasses(),
+                loadClassRoutines(),
+                loadExamRoutines(),
+                loadExamMarks(),
+                loadAttendance(),
+            ]);
+        } else if (state.page === "admin-module") {
+            const mod = state.activeModule;
+            if (mod === "students") {
+                await Promise.all([loadStudents(), loadDepartments()]);
+            } else if (mod === "faculty") {
+                await Promise.all([loadFaculty(), loadDepartments()]);
+            } else if (mod === "departments") {
+                await Promise.all([loadDepartments(), loadFaculty()]);
+            } else if (mod === "classrooms") {
+                await Promise.all([loadClassrooms(), loadDepartments()]);
+            } else if (mod === "classes") {
+                await Promise.all([loadClasses(), loadFaculty(), loadStudents(), loadDepartments(), loadClassrooms()]);
+            } else if (mod === "timetable") {
+                await Promise.all([loadClassRoutines(), loadClasses(), loadFaculty(), loadClassrooms()]);
+            } else if (mod === "attendance") {
+                await Promise.all([loadAttendance(), loadClasses(), loadStudents()]);
+            } else if (mod === "examinations") {
+                await Promise.all([loadExamRoutines(), loadExamMarks(), loadClasses(), loadClassrooms()]);
+            } else if (mod === "notices") {
+                await loadNotices();
+            }
+        }
+    } catch (err) {
+        showAlert(err.message, "danger");
+    }
 });

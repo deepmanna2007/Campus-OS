@@ -1,0 +1,464 @@
+<!-- Shared Datalists populated from Departments & Classrooms -->
+<datalist id="departmentDatalist"></datalist>
+<datalist id="classroomDatalist"></datalist>
+
+<!-- Faculty Modal -->
+<div class="modal fade" id="facultyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="facultyForm">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="facultyModalTitle">Add Faculty</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="facultyEditId">
+                <div class="row g-3">
+                    <div class="col-md-4" id="facultyIdGroup">
+                        <label class="form-label small fw-semibold">ID (optional)</label>
+                        <input type="number" class="form-control" id="facultyId" placeholder="Auto">
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label small fw-semibold">Full Name *</label>
+                        <input type="text" class="form-control" id="facultyName" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Email *</label>
+                        <input type="email" class="form-control" id="facultyEmail" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Phone No</label>
+                        <input type="text" class="form-control" id="facultyPhone">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Department</label>
+                        <input type="text" class="form-control" id="facultyDept" list="departmentDatalist" placeholder="e.g. CSE">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Designation</label>
+                        <input type="text" class="form-control" id="facultyDesignation" placeholder="e.g. Assistant Professor">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold" id="facultyPasswordLabel">Password *</label>
+                        <input type="text" class="form-control" id="facultyPassword" placeholder="Enter password">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Faculty</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Student Modal -->
+<div class="modal fade" id="studentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="studentForm">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="studentModalTitle">Add Student</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="studentEditId">
+                <div class="row g-3">
+                    <div class="col-md-4" id="studentIdGroup">
+                        <label class="form-label small fw-semibold">ID (optional)</label>
+                        <input type="number" class="form-control" id="studentId" placeholder="Auto">
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label small fw-semibold">Full Name *</label>
+                        <input type="text" class="form-control" id="studentName" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Email *</label>
+                        <input type="email" class="form-control" id="studentEmail" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Phone No</label>
+                        <input type="text" class="form-control" id="studentPhone">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Department</label>
+                        <input type="text" class="form-control" id="studentDept" list="departmentDatalist" placeholder="e.g. CSE">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Year</label>
+                        <input type="number" class="form-control" id="studentYear" min="1" max="5">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Semester</label>
+                        <input type="number" class="form-control" id="studentSemester" min="1" max="10">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold" id="studentPasswordLabel">Password *</label>
+                        <input type="text" class="form-control" id="studentPassword" placeholder="Enter password">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Student</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Department Modal -->
+<div class="modal fade" id="departmentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="departmentForm">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="departmentModalTitle">Add Department</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="departmentEditId">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Dept Code *</label>
+                        <input type="text" class="form-control" id="deptCode" placeholder="e.g. CSE" required>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label small fw-semibold">Department Name *</label>
+                        <input type="text" class="form-control" id="deptName" placeholder="e.g. Computer Science & Engineering" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Head of Department (HOD)</label>
+                        <select class="form-select" id="deptHod">
+                            <option value="">-- Unassigned --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Building / Block</label>
+                        <input type="text" class="form-control" id="deptBuilding" placeholder="e.g. Academic Block A">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Description</label>
+                        <textarea class="form-control" id="deptDescription" rows="3" placeholder="Brief overview of the department"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Department</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Classroom Modal -->
+<div class="modal fade" id="classroomModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="classroomForm">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="classroomModalTitle">Add Classroom</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="classroomEditId">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Room Number / Name *</label>
+                        <input type="text" class="form-control" id="roomNumber" placeholder="e.g. Room 201 or Lab 104" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Room Type *</label>
+                        <select class="form-select" id="roomType" required>
+                            <option value="Lecture Hall">Lecture Hall</option>
+                            <option value="Lab">Lab</option>
+                            <option value="Seminar Hall">Seminar Hall</option>
+                            <option value="Auditorium">Auditorium</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Building</label>
+                        <input type="text" class="form-control" id="roomBuilding" placeholder="e.g. Block B">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Floor</label>
+                        <input type="text" class="form-control" id="roomFloor" placeholder="e.g. 2nd Floor">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Capacity *</label>
+                        <input type="number" class="form-control" id="roomCapacity" min="1" value="60" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Status *</label>
+                        <select class="form-select" id="roomStatus" required>
+                            <option value="Available">Available</option>
+                            <option value="Occupied">Occupied</option>
+                            <option value="Maintenance">Maintenance</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Department</label>
+                        <select class="form-select" id="roomDepartment">
+                            <option value="">General / Shared</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Classroom</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Class Modal -->
+<div class="modal fade" id="classModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="classForm">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="classModalTitle">Create Class</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="classEditId">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Class Code *</label>
+                        <input type="text" class="form-control" id="classCode" placeholder="e.g. CSE-5A" required>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label small fw-semibold">Class Name *</label>
+                        <input type="text" class="form-control" id="className" placeholder="e.g. Operating Systems" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Department</label>
+                        <input type="text" class="form-control" id="classDept" list="departmentDatalist" placeholder="CSE">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Semester</label>
+                        <input type="number" class="form-control" id="classSemester" min="1" max="10">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Room No</label>
+                        <input type="text" class="form-control" id="classRoom" list="classroomDatalist" placeholder="Room 201">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Assign Faculty</label>
+                        <select class="form-select" id="classFaculty">
+                            <option value="">-- Unassigned --</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Class</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Assign Faculty & Students Modal -->
+<div class="modal fade" id="assignModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <form class="modal-content" id="assignForm">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="assignModalTitle">Assign Faculty &amp; Students</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="assignClassId">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Assigned Faculty</label>
+                    <select class="form-select" id="assignFacultySelect">
+                        <option value="">-- Unassigned --</option>
+                    </select>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label small fw-semibold mb-0">Enroll Students in this Class</label>
+                    <div class="form-check small mb-0">
+                        <input class="form-check-input" type="checkbox" id="assignSelectAll">
+                        <label class="form-check-label" for="assignSelectAll">Select All</label>
+                    </div>
+                </div>
+                <input type="search"
+                       class="form-control form-control-sm mb-2"
+                       id="assignStudentSearch"
+                       placeholder="Filter students by ID, name, department...">
+                <div id="assignStudentList" class="student-checklist border p-2"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Assignments</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Timetable / Class Routine Modal -->
+<div class="modal fade" id="classRoutineModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="classRoutineForm">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="crModalTitle">Create Timetable Entry</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="crEditId">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Class *</label>
+                        <select class="form-select" id="crClass" required></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Day *</label>
+                        <select class="form-select" id="crDay" required>
+                            <option>Monday</option>
+                            <option>Tuesday</option>
+                            <option>Wednesday</option>
+                            <option>Thursday</option>
+                            <option>Friday</option>
+                            <option>Saturday</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Classroom / Room No</label>
+                        <input type="text" class="form-control" id="crRoom" list="classroomDatalist" placeholder="Room 204">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Start Time *</label>
+                        <input type="time" class="form-control" id="crStart" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">End Time *</label>
+                        <input type="time" class="form-control" id="crEnd" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Subject *</label>
+                        <input type="text" class="form-control" id="crSubject" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Faculty</label>
+                        <select class="form-select" id="crFaculty">
+                            <option value="">-- Unassigned --</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Timetable</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Exam Routine Modal -->
+<div class="modal fade" id="examRoutineModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="examRoutineForm">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="erModalTitle">Schedule Exam</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="erEditId">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Class *</label>
+                        <select class="form-select" id="erClass" required></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Exam Name *</label>
+                        <input type="text" class="form-control" id="erExamName" placeholder="Mid-Term / End-Sem" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Subject *</label>
+                        <input type="text" class="form-control" id="erSubject" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Exam Date *</label>
+                        <input type="date" class="form-control" id="erDate" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Room / Hall</label>
+                        <input type="text" class="form-control" id="erRoom" list="classroomDatalist" placeholder="Exam Hall A">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Start Time *</label>
+                        <input type="time" class="form-control" id="erStart" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">End Time *</label>
+                        <input type="time" class="form-control" id="erEnd" required>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Exam Schedule</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Mark Attendance Modal -->
+<div class="modal fade" id="markAttendanceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <form class="modal-content" id="markAttendanceForm">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Mark / Update Class Attendance</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-7">
+                        <label class="form-label small fw-semibold">Select Class *</label>
+                        <select class="form-select" id="attMarkClass" required></select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Date *</label>
+                        <input type="date" class="form-control" id="attMarkDate" required>
+                    </div>
+                </div>
+                <div id="attStudentRows" class="border p-2 student-checklist"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Attendance</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Notice Modal -->
+<div class="modal fade" id="noticeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="noticeForm">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="noticeModalTitle">Publish Notice</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="noticeEditId">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Title *</label>
+                    <input type="text" class="form-control" id="noticeTitle" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Target Audience *</label>
+                    <select class="form-select" id="noticeAudience" required>
+                        <option value="All">All (Faculty &amp; Students)</option>
+                        <option value="Faculty">Faculty Only</option>
+                        <option value="Students">Students Only</option>
+                    </select>
+                </div>
+                <div class="mb-0">
+                    <label class="form-label small fw-semibold">Notice Details *</label>
+                    <textarea class="form-control" id="noticeContent" rows="4" required></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Notice</button>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,6 +1,8 @@
-// Campus OS — Student Dashboard Controller
+// Campus OS — Student SaaS Dashboard & Class Workspace Controller
 
 const state = {
+    page: "",
+    classId: null,
     profile: {},
     classes: [],
     attendance: { stats: {}, class_summary: [], records: [] },
@@ -9,16 +11,6 @@ const state = {
     examMarks: [],
     notices: [],
     routines: { class_routines: [], exam_routines: [] },
-};
-
-const SECTION_TITLES = {
-    overview: "Overview",
-    attendance: "Attendance",
-    assignments: "Assignments",
-    notes: "Study Notes",
-    "exam-marks": "Exam Marks & Exam Copies",
-    notices: "Notices",
-    routines: "Class & Exam Routine",
 };
 
 function escapeHtml(value) {
@@ -50,7 +42,7 @@ function showAlert(message, type = "success") {
     const host = document.getElementById("alertHost");
     if (!host) return;
     host.innerHTML = `
-        <div class="alert alert-${type} alert-dismissible fade show py-2 px-3 mb-0" role="alert">
+        <div class="alert alert-${type} alert-dismissible fade show saas-alert py-2 px-3 mb-0" role="alert">
             ${escapeHtml(message)}
             <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
         </div>
@@ -67,24 +59,15 @@ function getModal(id) {
     return bootstrap.Modal.getOrCreateInstance(document.getElementById(id));
 }
 
-function switchSection(sectionName) {
-    document.querySelectorAll(".student-section").forEach((sec) => {
-        const active = sec.id === `section-${sectionName}`;
-        sec.hidden = !active;
-        sec.classList.toggle("active", active);
+function switchWorkspaceTab(tabName) {
+    const target = document.getElementById(`tab-${tabName}`);
+    if (!target) return;
+    document.querySelectorAll(".workspace-pane").forEach((pane) => {
+        pane.hidden = pane.id !== `tab-${tabName}`;
     });
-
-    document.querySelectorAll(".sidebar-link").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.section === sectionName);
+    document.querySelectorAll(".workspace-tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
     });
-
-    const titleEl = document.getElementById("pageTitle");
-    if (titleEl) {
-        titleEl.textContent = SECTION_TITLES[sectionName] || "Student Dashboard";
-    }
-
-    document.getElementById("studentSidebar")?.classList.remove("open");
-    document.getElementById("sidebarBackdrop")?.classList.remove("show");
 }
 
 // ================= LOADERS =================
@@ -94,24 +77,27 @@ async function loadOverview() {
     state.profile = data.profile || {};
     state.classes = data.classes || [];
 
-    document.getElementById("statClasses").textContent = data.counts.classes;
-    document.getElementById("statAttendance").textContent = `${data.counts.attendance_rate}%`;
-    document.getElementById("statAssignments").textContent =
-        `${data.counts.submitted_assignments} / ${data.counts.assignments}`;
-    document.getElementById("statNotices").textContent = data.counts.notices;
-    document.getElementById("noticeCountBadge").textContent = data.counts.notices;
+    const setText = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+    };
+    setText("statClasses", data.counts.classes);
+    setText("statAttendance", `${data.counts.attendance_rate}%`);
+    setText("statAssignments", `${data.counts.submitted_assignments} / ${data.counts.assignments}`);
+    setText("statNotices", data.counts.notices);
+    setText("noticeCountBadge", data.counts.notices);
+    setText("statNotesCount", data.counts.notes || 0);
+    setText("statMarksCount", data.counts.exam_marks || 0);
 
-    populateClassDropdowns();
     renderProfile();
-    renderOverviewClasses();
+    renderStudentClassesGrid();
     renderOverviewNotices(data.recent_notices || []);
 }
 
 async function loadAttendance() {
-    const classId = document.getElementById("attFilterClass")?.value || "";
     const dateVal = document.getElementById("attFilterDate")?.value || "";
     const params = new URLSearchParams();
-    if (classId) params.set("class_id", classId);
+    if (state.classId) params.set("class_id", state.classId);
     if (dateVal) params.set("date", dateVal);
     const qs = params.toString() ? `?${params.toString()}` : "";
 
@@ -120,87 +106,54 @@ async function loadAttendance() {
 }
 
 async function loadAssignments() {
-    state.assignments = await apiFetch("/api/student/assignments");
+    const all = await apiFetch("/api/student/assignments");
+    state.assignments = state.classId ? all.filter((a) => Number(a.class_id) === state.classId) : all;
     renderAssignments();
 }
 
 async function loadNotes() {
-    state.notes = await apiFetch("/api/student/notes");
+    const all = await apiFetch("/api/student/notes");
+    state.notes = state.classId ? all.filter((n) => Number(n.class_id) === state.classId) : all;
     renderNotes();
 }
 
 async function loadExamMarks() {
-    state.examMarks = await apiFetch("/api/student/exam-marks");
+    const all = await apiFetch("/api/student/exam-marks");
+    state.examMarks = state.classId ? all.filter((m) => Number(m.class_id) === state.classId) : all;
     renderExamMarks();
 }
 
 async function loadNotices() {
-    state.notices = await apiFetch("/api/student/notices");
+    if (state.classId) {
+        state.notices = await apiFetch(`/api/student/classes/${state.classId}/notices`);
+    } else {
+        state.notices = await apiFetch("/api/student/admin-notices");
+    }
     renderNotices();
 }
 
 async function loadRoutines() {
-    state.routines = await apiFetch("/api/student/routines");
+    const data = await apiFetch("/api/student/routines");
+    if (state.classId) {
+        state.routines = {
+            class_routines: (data.class_routines || []).filter((r) => Number(r.class_id) === state.classId),
+            exam_routines: [],
+        };
+    } else {
+        state.routines = {
+            class_routines: data.class_routines || [],
+            exam_routines: data.exam_routines || [],
+        };
+    }
     renderRoutines();
-}
-
-async function loadAllData() {
-    try {
-        await loadOverview();
-        await Promise.all([
-            loadAttendance(),
-            loadAssignments(),
-            loadNotes(),
-            loadExamMarks(),
-            loadNotices(),
-            loadRoutines(),
-        ]);
-    } catch (err) {
-        showAlert(err.message, "danger");
-    }
-}
-
-// ================= DROPDOWNS =================
-
-function populateClassDropdowns() {
-    const filterOptions =
-        `<option value="">All My Classes</option>` +
-        state.classes
-            .map((c) => `<option value="${c.id}">${escapeHtml(c.class_code)} - ${escapeHtml(c.class_name)}</option>`)
-            .join("");
-
-    [
-        "attFilterClass",
-        "asgFilterClass",
-        "noteFilterClass",
-        "markFilterClass",
-        "noticeFilterClass",
-    ].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) {
-            const current = el.value;
-            el.innerHTML = filterOptions;
-            if (current) el.value = current;
-        }
-    });
-
-    const giveEl = document.getElementById("attGiveClass");
-    if (giveEl) {
-        const current = giveEl.value;
-        giveEl.innerHTML = state.classes.length
-            ? state.classes
-                  .map((c) => `<option value="${c.id}">${escapeHtml(c.class_code)} - ${escapeHtml(c.class_name)}</option>`)
-                  .join("")
-            : `<option value="">Not enrolled in any class yet</option>`;
-        if (current) giveEl.value = current;
-    }
 }
 
 // ================= RENDERERS =================
 
 function renderProfile() {
-    const p = state.profile;
     const box = document.getElementById("studentProfileBox");
+    if (!box) return;
+    const p = state.profile;
     if (!p.id) {
         box.innerHTML = `<p class="text-muted small mb-0">Profile unavailable.</p>`;
         return;
@@ -208,7 +161,7 @@ function renderProfile() {
     box.innerHTML = `
         <div class="profile-grid">
             <div class="profile-item"><small>Student ID</small><strong>${p.id}</strong></div>
-            <div class="profile-item"><small>Name</small><strong>${escapeHtml(p.name)}</strong></div>
+            <div class="profile-item"><small>Full Name</small><strong>${escapeHtml(p.name)}</strong></div>
             <div class="profile-item"><small>Department</small><strong>${escapeHtml(p.department || "-")}</strong></div>
             <div class="profile-item"><small>Year / Semester</small><strong>${p.year ? `Year ${p.year}` : "-"} / ${p.semester ? `Sem ${p.semester}` : "-"}</strong></div>
             <div class="profile-item"><small>Email</small><strong>${escapeHtml(p.email)}</strong></div>
@@ -217,29 +170,43 @@ function renderProfile() {
     `;
 }
 
-function renderOverviewClasses() {
-    const container = document.getElementById("overviewClassesList");
+function renderStudentClassesGrid() {
+    const grid = document.getElementById("studentClassesGrid");
+    if (!grid) return;
+
     if (!state.classes.length) {
-        container.innerHTML = `
-            <div class="alert alert-info mb-0 small">
-                You are not enrolled in any classes yet. Contact Admin to get assigned to your classes.
+        grid.innerHTML = `
+            <div class="col-12">
+                <div class="saas-card saas-empty-state">
+                    <i class="bi bi-journal-x"></i>
+                    <div class="fw-semibold text-dark mb-1">No classes assigned yet</div>
+                    <p class="small mb-0">Once Administration enrolls you into courses, your class workspaces will appear here.</p>
+                </div>
             </div>
         `;
         return;
     }
 
-    container.innerHTML = state.classes
+    grid.innerHTML = state.classes
         .map(
             (c) => `
-            <div class="class-summary-row">
-                <div>
-                    <span class="badge badge-student me-2">${escapeHtml(c.class_code)}</span>
-                    <strong>${escapeHtml(c.class_name)}</strong>
-                    <div class="small text-muted">
-                        Faculty: ${escapeHtml(c.faculty_name)} ${c.room_no ? `• Room ${escapeHtml(c.room_no)}` : ""}
+            <div class="col-md-6 col-xl-4">
+                <a href="/student/classes/${c.id}" class="workspace-card">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <span class="workspace-card-code">${escapeHtml(c.class_code)}</span>
+                        ${c.semester ? `<span class="small text-muted fw-medium">Sem ${c.semester}</span>` : ""}
                     </div>
-                </div>
-                <span class="badge bg-light text-dark border">${escapeHtml(c.department || "-")} ${c.semester ? `Sem ${c.semester}` : ""}</span>
+                    <h3 class="workspace-card-title">${escapeHtml(c.class_name)}</h3>
+                    <div class="student-class-meta">
+                        <span><i class="bi bi-person-video3 me-1"></i>${escapeHtml(c.faculty_name)}</span>
+                        ${c.department ? `<span><i class="bi bi-diagram-3 me-1"></i>${escapeHtml(c.department)}</span>` : ""}
+                        ${c.room_no ? `<span><i class="bi bi-door-open me-1"></i>${escapeHtml(c.room_no)}</span>` : ""}
+                    </div>
+                    <div class="workspace-card-footer mt-auto">
+                        <span>Attendance, Notes &amp; Marks</span>
+                        <span class="workspace-card-cta">Open Workspace <i class="bi bi-arrow-right"></i></span>
+                    </div>
+                </a>
             </div>
         `
         )
@@ -248,6 +215,7 @@ function renderOverviewClasses() {
 
 function renderOverviewNotices(notices) {
     const container = document.getElementById("overviewNoticesList");
+    if (!container) return;
     if (!notices.length) {
         container.innerHTML = `<p class="text-muted small mb-0">No notices available yet.</p>`;
         return;
@@ -257,8 +225,8 @@ function renderOverviewNotices(notices) {
             (n) => `
             <div class="border-bottom py-2">
                 <div class="d-flex justify-content-between align-items-start gap-2">
-                    <strong class="small">${escapeHtml(n.title)}</strong>
-                    <span class="badge ${n.source === "Admin" ? "bg-warning-subtle text-dark" : "badge-student"}">
+                    <strong class="small text-dark">${escapeHtml(n.title)}</strong>
+                    <span class="badge ${n.source === "Admin" ? "bg-warning-subtle text-dark" : "bg-primary-subtle text-primary"}">
                         ${escapeHtml(n.source)}
                     </span>
                 </div>
@@ -271,35 +239,20 @@ function renderOverviewNotices(notices) {
 }
 
 function renderAttendance() {
-    const { stats, class_summary, records } = state.attendance;
-    document.getElementById("attTotal").textContent = stats.total || 0;
-    document.getElementById("attPresent").textContent = stats.present || 0;
-    document.getElementById("attAbsent").textContent = stats.absent || 0;
-    document.getElementById("attPercent").textContent = `${stats.percentage || 0}%`;
-
-    const sumBody = document.getElementById("attClassSummaryBody");
-    if (!class_summary.length) {
-        sumBody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">No attendance records yet.</td></tr>`;
-    } else {
-        sumBody.innerHTML = class_summary
-            .map(
-                (c) => `
-                <tr>
-                    <td class="fw-semibold">${escapeHtml(c.class_label)}</td>
-                    <td class="text-success">${c.present}</td>
-                    <td class="text-danger">${c.absent}</td>
-                    <td class="text-warning">${c.late}</td>
-                    <td>${c.total}</td>
-                    <td><strong>${c.percentage}%</strong></td>
-                </tr>
-            `
-            )
-            .join("");
-    }
+    const { stats, records } = state.attendance;
+    const setText = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    };
+    setText("attTotal", stats.total || 0);
+    setText("attPresent", stats.present || 0);
+    setText("attAbsent", stats.absent || 0);
+    setText("attPercent", `${stats.percentage || 0}%`);
 
     const tbody = document.getElementById("studentAttTableBody");
+    if (!tbody) return;
     if (!records.length) {
-        tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-4">No attendance entries found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-4">No attendance records found for this class yet.</td></tr>`;
         return;
     }
 
@@ -324,19 +277,18 @@ function renderAttendance() {
 }
 
 function renderAssignments() {
-    const classFilter = document.getElementById("asgFilterClass")?.value || "";
     const statusFilter = document.getElementById("asgFilterStatus")?.value || "";
     const tbody = document.getElementById("studentAssignmentsBody");
+    if (!tbody) return;
 
     const rows = state.assignments.filter((a) => {
-        if (classFilter && String(a.class_id) !== classFilter) return false;
         if (statusFilter === "submitted" && !a.submitted) return false;
         if (statusFilter === "pending" && a.submitted) return false;
         return true;
     });
 
     if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">No assignments found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">No assignments posted for this class yet.</td></tr>`;
         return;
     }
 
@@ -344,10 +296,6 @@ function renderAssignments() {
         .map(
             (a) => `
             <tr>
-                <td>
-                    <span class="badge bg-light text-dark border">${escapeHtml(a.class_label)}</span>
-                    <div class="small text-muted mt-1">${escapeHtml(a.faculty_name)}</div>
-                </td>
                 <td>
                     <div class="fw-semibold">${escapeHtml(a.title)}</div>
                     <div class="small text-muted">${escapeHtml(a.description || "-")}</div>
@@ -378,7 +326,7 @@ function renderAssignments() {
                     }
                 </td>
                 <td class="text-end">
-                    <button class="btn btn-sm ${a.submitted ? "btn-outline-primary" : "btn-student"}"
+                    <button class="btn btn-sm ${a.submitted ? "btn-outline-primary" : "btn-primary"}"
                             onclick="openSubmitModal(${a.id})">
                         <i class="bi bi-upload me-1"></i>${a.submitted ? "Resubmit" : "Submit"}
                     </button>
@@ -390,17 +338,16 @@ function renderAssignments() {
 }
 
 function renderNotes() {
-    const classFilter = document.getElementById("noteFilterClass")?.value || "";
     const q = (document.getElementById("noteSearch")?.value || "").toLowerCase();
     const tbody = document.getElementById("studentNotesBody");
+    if (!tbody) return;
 
-    const rows = state.notes.filter((n) => {
-        if (classFilter && String(n.class_id) !== classFilter) return false;
-        return `${n.title} ${n.description} ${n.faculty_name} ${n.class_label}`.toLowerCase().includes(q);
-    });
+    const rows = state.notes.filter((n) =>
+        `${n.title} ${n.description} ${n.faculty_name} ${n.class_label}`.toLowerCase().includes(q)
+    );
 
     if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">No study notes available yet.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">No study notes uploaded for this class yet.</td></tr>`;
         return;
     }
 
@@ -408,13 +355,12 @@ function renderNotes() {
         .map(
             (n) => `
             <tr>
-                <td><span class="badge bg-light text-dark border">${escapeHtml(n.class_label)}</span></td>
                 <td class="fw-semibold">${escapeHtml(n.title)}</td>
                 <td class="small text-muted">${escapeHtml(n.description || "-")}</td>
                 <td>${escapeHtml(n.faculty_name)}</td>
                 <td class="small text-muted">${escapeHtml(n.uploaded_at)}</td>
                 <td class="text-end">
-                    <a href="${escapeHtml(n.file_url)}" target="_blank" class="btn btn-sm btn-student">
+                    <a href="${escapeHtml(n.file_url)}" target="_blank" class="btn btn-sm btn-primary">
                         <i class="bi bi-download me-1"></i>Download
                     </a>
                 </td>
@@ -425,17 +371,16 @@ function renderNotes() {
 }
 
 function renderExamMarks() {
-    const classFilter = document.getElementById("markFilterClass")?.value || "";
     const q = (document.getElementById("markSearch")?.value || "").toLowerCase();
     const tbody = document.getElementById("studentMarksBody");
+    if (!tbody) return;
 
-    const rows = state.examMarks.filter((m) => {
-        if (classFilter && String(m.class_id) !== classFilter) return false;
-        return `${m.exam_name} ${m.subject} ${m.class_label} ${m.remarks}`.toLowerCase().includes(q);
-    });
+    const rows = state.examMarks.filter((m) =>
+        `${m.exam_name} ${m.subject} ${m.remarks}`.toLowerCase().includes(q)
+    );
 
     if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">No exam marks or copies available yet.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">No exam marks or evaluated copies uploaded yet.</td></tr>`;
         return;
     }
 
@@ -443,7 +388,6 @@ function renderExamMarks() {
         .map(
             (m) => `
             <tr>
-                <td><span class="badge bg-light text-dark border">${escapeHtml(m.class_label)}</span></td>
                 <td>
                     <div class="fw-semibold">${escapeHtml(m.exam_name)}</div>
                     <small class="text-muted">${escapeHtml(m.subject)}</small>
@@ -457,8 +401,8 @@ function renderExamMarks() {
                 <td class="text-end">
                     ${
                         m.copy_file_url
-                            ? `<a href="${escapeHtml(m.copy_file_url)}" target="_blank" class="btn btn-sm btn-student">
-                                   <i class="bi bi-file-earmark-check me-1"></i>View Exam Copy
+                            ? `<a href="${escapeHtml(m.copy_file_url)}" target="_blank" class="btn btn-sm btn-primary">
+                                   <i class="bi bi-file-earmark-check me-1"></i>View Copy
                                </a>`
                             : `<span class="text-muted small">Not uploaded</span>`
                     }
@@ -470,18 +414,20 @@ function renderExamMarks() {
 }
 
 function renderNotices() {
-    const sourceFilter = document.getElementById("noticeFilterSource")?.value || "";
-    const classFilter = document.getElementById("noticeFilterClass")?.value || "";
     const container = document.getElementById("studentNoticesContainer");
+    if (!container) return;
 
+    const searchQuery = (document.getElementById("adminNoticeSearch")?.value || "").toLowerCase();
     const rows = state.notices.filter((n) => {
-        if (sourceFilter && n.source !== sourceFilter) return false;
-        if (classFilter && String(n.class_id || "") !== classFilter) return false;
-        return true;
+        if (!searchQuery) return true;
+        return `${n.title} ${n.content} ${n.posted_by} ${n.target_audience}`.toLowerCase().includes(searchQuery);
     });
 
     if (!rows.length) {
-        container.innerHTML = `<div class="col-12 text-center text-muted py-4">No notices found.</div>`;
+        const emptyText = state.classId
+            ? "No notices have been posted by the faculty for this class yet."
+            : "No admin notices published yet.";
+        container.innerHTML = `<div class="col-12 text-center text-muted py-4">${emptyText}</div>`;
         return;
     }
 
@@ -492,8 +438,8 @@ function renderNotices() {
                 <div class="notice-card ${n.source === "Admin" ? "notice-admin" : "notice-faculty"}">
                     <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                         <h3 class="h6 fw-bold mb-0">${escapeHtml(n.title)}</h3>
-                        <span class="badge ${n.source === "Admin" ? "bg-warning-subtle text-dark" : "badge-student"}">
-                            ${n.source === "Admin" ? "Admin" : escapeHtml(n.class_label || "Faculty")}
+                        <span class="badge ${n.source === "Admin" ? "bg-warning-subtle text-dark" : "bg-primary-subtle text-primary"}">
+                            ${n.source === "Admin" ? escapeHtml(n.target_audience || "Admin") : escapeHtml(n.class_label || "Class Faculty")}
                         </span>
                     </div>
                     <p class="notice-card-content mb-3">${escapeHtml(n.content)}</p>
@@ -510,43 +456,53 @@ function renderNotices() {
 function renderRoutines() {
     const crBody = document.getElementById("studentClassRoutineBody");
     const erBody = document.getElementById("studentExamRoutineBody");
+    const isScoped = Boolean(state.classId);
 
-    if (!state.routines.class_routines.length) {
-        crBody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">No class routine scheduled yet.</td></tr>`;
-    } else {
-        crBody.innerHTML = state.routines.class_routines
-            .map(
-                (r) => `
-                <tr>
-                    <td class="fw-semibold">${escapeHtml(r.class_label)}</td>
-                    <td><span class="badge bg-light text-dark border">${escapeHtml(r.day_of_week)}</span></td>
-                    <td>${escapeHtml(r.start_time)} &ndash; ${escapeHtml(r.end_time)}</td>
-                    <td>${escapeHtml(r.subject)}</td>
-                    <td>${escapeHtml(r.faculty_name)}</td>
-                    <td>${escapeHtml(r.room_no || "-")}</td>
-                </tr>
-            `
-            )
-            .join("");
+    if (crBody) {
+        if (!state.routines.class_routines.length) {
+            crBody.innerHTML = `<tr><td colspan="${isScoped ? 5 : 6}" class="text-center text-muted py-4">No class routine scheduled yet.</td></tr>`;
+        } else {
+            crBody.innerHTML = state.routines.class_routines
+                .map(
+                    (r) => `
+                    <tr>
+                        ${isScoped ? "" : `<td class="fw-semibold">${escapeHtml(r.class_label)}</td>`}
+                        <td><span class="badge bg-light text-dark border">${escapeHtml(r.day_of_week)}</span></td>
+                        <td>${escapeHtml(r.start_time)} &ndash; ${escapeHtml(r.end_time)}</td>
+                        <td class="fw-semibold">${escapeHtml(r.subject)}</td>
+                        <td>${escapeHtml(r.faculty_name)}</td>
+                        <td>${escapeHtml(r.room_no || "-")}</td>
+                    </tr>
+                `
+                )
+                .join("");
+        }
     }
 
-    if (!state.routines.exam_routines.length) {
-        erBody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">No exam routine scheduled yet.</td></tr>`;
-    } else {
-        erBody.innerHTML = state.routines.exam_routines
-            .map(
-                (r) => `
-                <tr>
-                    <td class="fw-semibold">${escapeHtml(r.exam_name)}</td>
-                    <td>${escapeHtml(r.class_label)}</td>
-                    <td>${escapeHtml(r.subject)}</td>
-                    <td>${escapeHtml(r.exam_date)}</td>
-                    <td>${escapeHtml(r.start_time)} &ndash; ${escapeHtml(r.end_time)}</td>
-                    <td>${escapeHtml(r.room_no || "-")}</td>
-                </tr>
-            `
-            )
-            .join("");
+    if (erBody) {
+        const examQuery = (document.getElementById("examRoutineSearch")?.value || "").toLowerCase();
+        const examRows = (state.routines.exam_routines || []).filter((r) =>
+            `${r.exam_name} ${r.class_label} ${r.subject} ${r.exam_date} ${r.room_no}`.toLowerCase().includes(examQuery)
+        );
+
+        if (!examRows.length) {
+            erBody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">No exam routine published by Admin yet.</td></tr>`;
+        } else {
+            erBody.innerHTML = examRows
+                .map(
+                    (r) => `
+                    <tr>
+                        <td class="fw-semibold">${escapeHtml(r.exam_name)}</td>
+                        <td>${escapeHtml(r.class_label)}</td>
+                        <td>${escapeHtml(r.subject)}</td>
+                        <td>${escapeHtml(r.exam_date)}</td>
+                        <td>${escapeHtml(r.start_time)} &ndash; ${escapeHtml(r.end_time)}</td>
+                        <td>${escapeHtml(r.room_no || "-")}</td>
+                    </tr>
+                `
+                )
+                .join("");
+        }
     }
 }
 
@@ -565,71 +521,62 @@ window.openSubmitModal = function (assignmentId) {
     getModal("submitAssignmentModal").show();
 };
 
-// ================= EVENT BINDINGS =================
+// ================= BOOTSTRAP & BINDINGS =================
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+    state.page = document.body.dataset.page || "";
+    state.classId = document.body.dataset.classId ? Number(document.body.dataset.classId) : null;
+
     const today = new Date().toISOString().split("T")[0];
     const giveDateEl = document.getElementById("attGiveDate");
     if (giveDateEl) giveDateEl.value = today;
 
-    // Sidebar navigation
-    document.querySelectorAll(".sidebar-link, .quick-nav").forEach((btn) => {
-        btn.addEventListener("click", () => switchSection(btn.dataset.section));
+    // Workspace tabs (in Class Workspace)
+    document.querySelectorAll(".workspace-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            switchWorkspaceTab(btn.dataset.tab);
+            if (history.replaceState) {
+                history.replaceState(null, "", `#${btn.dataset.tab}`);
+            }
+        });
     });
 
-    // Mobile sidebar toggle
-    const sidebar = document.getElementById("studentSidebar");
-    const backdrop = document.getElementById("sidebarBackdrop");
-    document.getElementById("sidebarToggle")?.addEventListener("click", () => {
-        sidebar.classList.toggle("open");
-        backdrop.classList.toggle("show");
-    });
-    backdrop?.addEventListener("click", () => {
-        sidebar.classList.remove("open");
-        backdrop.classList.remove("show");
-    });
+    const initialHash = window.location.hash.replace("#", "").trim();
+    if (initialHash && document.getElementById(`tab-${initialHash}`)) {
+        switchWorkspaceTab(initialHash);
+    }
 
     // Give Attendance (Self Check-In)
     document.getElementById("giveAttendanceForm")?.addEventListener("submit", async (e) => {
         e.preventDefault();
         const classId = document.getElementById("attGiveClass").value;
         const dateVal = document.getElementById("attGiveDate").value;
-        if (!classId) {
-            showAlert("You are not enrolled in any class yet.", "warning");
-            return;
-        }
         try {
             const res = await apiFetch("/api/student/attendance", {
                 method: "POST",
                 body: JSON.stringify({ class_id: classId, date: dateVal }),
             });
             showAlert(res.message);
-            await Promise.all([loadAttendance(), loadOverview()]);
+            await loadAttendance();
         } catch (err) {
             showAlert(err.message, "danger");
         }
     });
 
-    // Attendance Filters
-    document.getElementById("attFilterClass")?.addEventListener("change", loadAttendance);
+    // Filters
     document.getElementById("attFilterDate")?.addEventListener("change", loadAttendance);
     document.getElementById("attClearFilter")?.addEventListener("click", () => {
-        document.getElementById("attFilterClass").value = "";
-        document.getElementById("attFilterDate").value = "";
+        const el = document.getElementById("attFilterDate");
+        if (el) el.value = "";
         loadAttendance();
     });
-
-    // Other Filters
-    document.getElementById("asgFilterClass")?.addEventListener("change", renderAssignments);
     document.getElementById("asgFilterStatus")?.addEventListener("change", renderAssignments);
-    document.getElementById("noteFilterClass")?.addEventListener("change", renderNotes);
     document.getElementById("noteSearch")?.addEventListener("input", renderNotes);
-    document.getElementById("markFilterClass")?.addEventListener("change", renderExamMarks);
     document.getElementById("markSearch")?.addEventListener("input", renderExamMarks);
-    document.getElementById("noticeFilterSource")?.addEventListener("change", renderNotices);
-    document.getElementById("noticeFilterClass")?.addEventListener("change", renderNotices);
+    document.getElementById("adminNoticeSearch")?.addEventListener("input", renderNotices);
+    document.getElementById("examRoutineSearch")?.addEventListener("input", renderRoutines);
 
-    // Submit Assignment Form
+    // Submit Assignment
     document.getElementById("submitAssignmentForm")?.addEventListener("submit", async (e) => {
         e.preventDefault();
         const assignmentId = document.getElementById("submitAssignmentId").value;
@@ -645,11 +592,31 @@ document.addEventListener("DOMContentLoaded", () => {
             });
             getModal("submitAssignmentModal").hide();
             showAlert(res.message);
-            await Promise.all([loadAssignments(), loadOverview()]);
+            await loadAssignments();
         } catch (err) {
             showAlert(err.message, "danger");
         }
     });
 
-    loadAllData();
+    // Load data for the active page
+    try {
+        if (state.page === "student-dashboard") {
+            await loadOverview();
+        } else if (state.page === "student-class") {
+            await Promise.all([
+                loadAttendance(),
+                loadAssignments(),
+                loadNotes(),
+                loadExamMarks(),
+                loadNotices(),
+                loadRoutines(),
+            ]);
+        } else if (state.page === "student-notices") {
+            await loadNotices();
+        } else if (state.page === "student-routines") {
+            await loadRoutines();
+        }
+    } catch (err) {
+        showAlert(err.message, "danger");
+    }
 });

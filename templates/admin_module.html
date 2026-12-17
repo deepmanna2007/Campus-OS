@@ -1,0 +1,363 @@
+{% extends "saas_base.html" %}
+
+{% block title %}{{ module_meta.title }} — Admin Workspace | Campus OS{% endblock %}
+{% block brand_url %}{{ url_for('admin_dashboard') }}{% endblock %}
+{% block role_chip_class %}chip-primary{% endblock %}
+{% block role_label %}Admin{% endblock %}
+{% block user_role_subtitle %}System Administrator{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
+{% block body_attrs %}data-page="admin-module" data-module="{{ active_module }}"{% endblock %}
+
+{% block nav_links %}
+    <a href="{{ url_for('admin_dashboard') }}" class="saas-nav-item">
+        <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+    </a>
+    <div class="dropdown">
+        <button class="saas-nav-item {% if active_module not in ['classes', 'notices'] %}active{% endif %} dropdown-toggle" type="button" data-bs-toggle="dropdown">
+            <i class="bi bi-layers"></i><span>Modules</span>
+        </button>
+        <ul class="dropdown-menu saas-dropdown mt-2">
+            {% for slug, meta in all_modules.items() %}
+                <li>
+                    <a class="dropdown-item {% if slug == active_module %}active{% endif %}"
+                       href="{{ url_for('admin_module_workspace', module=slug) }}">
+                        <i class="bi {{ meta.icon }} me-2"></i>{{ meta.title }}
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+    <a href="{{ url_for('admin_module_workspace', module='classes') }}"
+       class="saas-nav-item {% if active_module == 'classes' %}active{% endif %}">
+        <i class="bi bi-journal-bookmark"></i><span>Classes</span>
+    </a>
+    <a href="{{ url_for('admin_module_workspace', module='notices') }}"
+       class="saas-nav-item {% if active_module == 'notices' %}active{% endif %}">
+        <i class="bi bi-megaphone"></i><span>Notices</span>
+    </a>
+{% endblock %}
+
+{% block mobile_nav_links %}
+    <a class="dropdown-item" href="{{ url_for('admin_dashboard') }}"><i class="bi bi-grid-1x2 me-2"></i>Dashboard</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header">Modules</h6>
+    {% for slug, meta in all_modules.items() %}
+        <a class="dropdown-item {% if slug == active_module %}active{% endif %}"
+           href="{{ url_for('admin_module_workspace', module=slug) }}">
+            <i class="bi {{ meta.icon }} me-2"></i>{{ meta.title }}
+        </a>
+    {% endfor %}
+{% endblock %}
+
+{% block breadcrumb_bar %}
+    <div class="saas-breadcrumb-bar">
+        <ol class="saas-breadcrumb">
+            <li><a href="{{ url_for('admin_dashboard') }}">Dashboard</a></li>
+            <li class="sep"><i class="bi bi-chevron-right"></i></li>
+            <li class="current">{{ module_meta.title }}</li>
+        </ol>
+
+        <div class="dropdown">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                <i class="bi bi-arrow-left-right me-1"></i>Switch Module
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end saas-dropdown mt-1">
+                {% for slug, meta in all_modules.items() %}
+                    <li>
+                        <a class="dropdown-item {% if slug == active_module %}active{% endif %}"
+                           href="{{ url_for('admin_module_workspace', module=slug) }}">
+                            <i class="bi {{ meta.icon }} me-2"></i>{{ meta.title }}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <div class="saas-page-header">
+        <div>
+            <h1 class="saas-page-title"><i class="bi {{ module_meta.icon }} me-2 text-primary"></i>{{ module_meta.title }}</h1>
+            <p class="saas-page-subtitle">{{ module_meta.subtitle }}</p>
+        </div>
+
+        <div>
+            {% if active_module == 'students' %}
+                <button type="button" class="btn btn-primary btn-sm px-3" id="addStudentBtn"><i class="bi bi-plus-lg me-1"></i>Add Student</button>
+            {% elif active_module == 'faculty' %}
+                <button type="button" class="btn btn-primary btn-sm px-3" id="addFacultyBtn"><i class="bi bi-plus-lg me-1"></i>Add Faculty</button>
+            {% elif active_module == 'departments' %}
+                <button type="button" class="btn btn-primary btn-sm px-3" id="addDepartmentBtn"><i class="bi bi-plus-lg me-1"></i>Add Department</button>
+            {% elif active_module == 'classrooms' %}
+                <button type="button" class="btn btn-primary btn-sm px-3" id="addClassroomBtn"><i class="bi bi-plus-lg me-1"></i>Add Classroom</button>
+            {% elif active_module == 'classes' %}
+                <button type="button" class="btn btn-primary btn-sm px-3" id="addClassBtn"><i class="bi bi-plus-lg me-1"></i>Create Class</button>
+            {% elif active_module == 'timetable' %}
+                <button type="button" class="btn btn-primary btn-sm px-3" id="addClassRoutineBtn"><i class="bi bi-plus-lg me-1"></i>Create Timetable Entry</button>
+            {% elif active_module == 'attendance' %}
+                <button type="button" class="btn btn-primary btn-sm px-3" id="openMarkAttendanceBtn"><i class="bi bi-check2-square me-1"></i>Mark Class Attendance</button>
+            {% elif active_module == 'examinations' %}
+                <button type="button" class="btn btn-primary btn-sm px-3" id="addExamRoutineBtn"><i class="bi bi-plus-lg me-1"></i>Schedule Exam</button>
+            {% elif active_module == 'notices' %}
+                <button type="button" class="btn btn-primary btn-sm px-3" id="addNoticeBtn"><i class="bi bi-plus-lg me-1"></i>Publish Notice</button>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if active_module == 'students' %}
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <input type="search" id="studentSearch" class="form-control form-control-sm search-input"
+                       placeholder="Search student by ID, name, email, department...">
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>ID</th><th>Name</th><th>Email</th><th>Department</th><th>Year / Sem</th><th>Phone</th><th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+    {% elif active_module == 'faculty' %}
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <input type="search" id="facultySearch" class="form-control form-control-sm search-input"
+                       placeholder="Search faculty by ID, name, email, department...">
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Department</th><th>Designation</th><th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="facultyTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+    {% elif active_module == 'departments' %}
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <input type="search" id="departmentSearch" class="form-control form-control-sm search-input"
+                       placeholder="Search departments by code, name, HOD, building...">
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Code</th><th>Department Name</th><th>Head of Dept (HOD)</th><th>Building</th><th>Faculty</th><th>Students</th><th>Classrooms</th><th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="departmentTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+    {% elif active_module == 'classrooms' %}
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <div class="d-flex flex-wrap gap-2">
+                    <input type="search" id="classroomSearch" class="form-control form-control-sm search-input"
+                           placeholder="Search rooms by number, building, department...">
+                    <select id="classroomFilterType" class="form-select form-select-sm filter-select">
+                        <option value="">All Room Types</option>
+                        <option value="Lecture Hall">Lecture Hall</option>
+                        <option value="Lab">Lab</option>
+                        <option value="Seminar Hall">Seminar Hall</option>
+                        <option value="Auditorium">Auditorium</option>
+                    </select>
+                    <select id="classroomFilterStatus" class="form-select form-select-sm filter-select">
+                        <option value="">All Statuses</option>
+                        <option value="Available">Available</option>
+                        <option value="Occupied">Occupied</option>
+                        <option value="Maintenance">Maintenance</option>
+                    </select>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Room No</th><th>Building / Floor</th><th>Type</th><th>Capacity</th><th>Department</th><th>Usage</th><th>Status</th><th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="classroomTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+    {% elif active_module == 'classes' %}
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <input type="search" id="classSearch" class="form-control form-control-sm search-input"
+                       placeholder="Search classes by code, name, department...">
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Code</th><th>Class Name</th><th>Dept / Sem</th><th>Room</th><th>Assigned Faculty</th><th>Students</th><th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="classTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+    {% elif active_module == 'timetable' %}
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <div class="d-flex flex-wrap gap-2">
+                    <select id="crFilterClass" class="form-select form-select-sm filter-select">
+                        <option value="">All Classes</option>
+                    </select>
+                    <select id="crFilterDay" class="form-select form-select-sm filter-select">
+                        <option value="">All Days</option>
+                        <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+                        <option>Thursday</option><option>Friday</option><option>Saturday</option>
+                    </select>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Class</th><th>Day</th><th>Time</th><th>Subject</th><th>Faculty</th><th>Room</th><th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="classRoutineTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+    {% elif active_module == 'attendance' %}
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3"><div class="mini-stat"><span class="text-muted small">Total Records</span><strong id="attTotal">0</strong></div></div>
+            <div class="col-6 col-md-3"><div class="mini-stat"><span class="text-muted small">Present</span><strong class="text-success" id="attPresent">0</strong></div></div>
+            <div class="col-6 col-md-3"><div class="mini-stat"><span class="text-muted small">Absent</span><strong class="text-danger" id="attAbsent">0</strong></div></div>
+            <div class="col-6 col-md-3"><div class="mini-stat"><span class="text-muted small">Attendance %</span><strong class="text-primary" id="attPercent">0%</strong></div></div>
+        </div>
+
+        <div class="saas-card mb-4">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">Attendance Records</h2>
+                <div class="d-flex flex-wrap gap-2">
+                    <select id="attFilterClass" class="form-select form-select-sm filter-select">
+                        <option value="">All Classes</option>
+                    </select>
+                    <input type="date" id="attFilterDate" class="form-control form-control-sm filter-select">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="attClearFilter">Clear</button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Date</th><th>Class</th><th>Student</th><th>Status</th><th>Marked By</th><th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendanceTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">Student Attendance Summary</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Student ID</th><th>Student Name</th><th>Present</th><th>Absent</th><th>Late</th><th>Total</th><th>Percentage</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendanceSummaryBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+    {% elif active_module == 'examinations' %}
+        <div class="workspace-tabs-wrap" role="tablist">
+            <button type="button" class="workspace-tab-btn active" data-tab="exam-schedule">
+                <i class="bi bi-calendar2-event"></i><span>Exam Schedule</span>
+            </button>
+            <button type="button" class="workspace-tab-btn" data-tab="exam-marks">
+                <i class="bi bi-award"></i><span>Exam Results &amp; Marks</span>
+            </button>
+        </div>
+
+        <section id="tab-exam-schedule" class="workspace-pane">
+            <div class="saas-card">
+                <div class="saas-card-header">
+                    <select id="erFilterClass" class="form-select form-select-sm filter-select">
+                        <option value="">All Classes</option>
+                    </select>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Exam Name</th><th>Class</th><th>Subject</th><th>Date</th><th>Time</th><th>Room</th><th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="examRoutineTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-exam-marks" class="workspace-pane" hidden>
+            <div class="saas-card">
+                <div class="saas-card-header">
+                    <div class="d-flex flex-wrap gap-2">
+                        <select id="emFilterClass" class="form-select form-select-sm filter-select">
+                            <option value="">All Classes</option>
+                        </select>
+                        <input type="search" id="emSearch" class="form-control form-control-sm search-input"
+                               placeholder="Search by student, exam, subject...">
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Exam</th><th>Class</th><th>Student</th><th>Subject</th><th>Marks</th><th>Percentage</th><th>Evaluated By</th>
+                            </tr>
+                        </thead>
+                        <tbody id="examMarksTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    {% elif active_module == 'notices' %}
+        <div class="saas-card">
+            <div class="saas-card-header">
+                <select id="noticeFilterAudience" class="form-select form-select-sm filter-select">
+                    <option value="">All Audiences</option>
+                    <option value="All">All</option>
+                    <option value="Faculty">Faculty</option>
+                    <option value="Students">Students</option>
+                </select>
+            </div>
+            <div class="saas-card-body">
+                <div id="noticesContainer" class="row g-3"></div>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block modals %}
+    {% include "_admin_modals.html" %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}
