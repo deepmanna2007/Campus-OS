@@ -34,11 +34,15 @@
     <a href="{{ url_for('faculty_admin_notices_page') }}" class="saas-nav-item active">
         <i class="bi bi-bell"></i><span>Admin Notices</span>
     </a>
+    <a href="{{ url_for('faculty_timetable_page') }}" class="saas-nav-item">
+        <i class="bi bi-calendar-week"></i><span>Timetable</span>
+    </a>
 {% endblock %}
 
 {% block mobile_nav_links %}
     <a class="dropdown-item" href="{{ url_for('faculty_dashboard') }}"><i class="bi bi-grid-1x2 me-2"></i>Dashboard</a>
     <a class="dropdown-item active" href="{{ url_for('faculty_admin_notices_page') }}"><i class="bi bi-bell me-2"></i>Admin Notices</a>
+    <a class="dropdown-item" href="{{ url_for('faculty_timetable_page') }}"><i class="bi bi-calendar-week me-2"></i>Timetable</a>
 {% endblock %}
 
 {% block breadcrumb_bar %}
@@ -67,5 +71,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/faculty.js') }}"></script>
+<script src="{{ url_for('static', filename='js/faculty.js') }}?v=10"></script>
 {% endblock %}

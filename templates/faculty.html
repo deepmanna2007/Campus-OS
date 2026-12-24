@@ -5,7 +5,10 @@
 {% block role_chip_class %}chip-emerald{% endblock %}
 {% block role_label %}Faculty{% endblock %}
 {% block user_role_subtitle %}Faculty Portal{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/faculty.css') }}">{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/faculty.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/timetable.css') }}">
+{% endblock %}
 {% block body_attrs %}data-page="faculty-dashboard"{% endblock %}
 
 {% block nav_links %}
@@ -33,13 +36,17 @@
     </div>
     <a href="{{ url_for('faculty_admin_notices_page') }}" class="saas-nav-item">
         <i class="bi bi-bell"></i><span>Admin Notices</span>
-        <span class="saas-nav-badge" id="adminNoticeBadge">0</span>
+        <span class="saas-nav-badge" id="adminNoticeBadge" hidden>0</span>
+    </a>
+    <a href="{{ url_for('faculty_timetable_page') }}" class="saas-nav-item">
+        <i class="bi bi-calendar-week"></i><span>Timetable</span>
     </a>
 {% endblock %}
 
 {% block mobile_nav_links %}
     <a class="dropdown-item active" href="{{ url_for('faculty_dashboard') }}"><i class="bi bi-grid-1x2 me-2"></i>Dashboard</a>
     <a class="dropdown-item" href="{{ url_for('faculty_admin_notices_page') }}"><i class="bi bi-bell me-2"></i>Admin Notices</a>
+    <a class="dropdown-item" href="{{ url_for('faculty_timetable_page') }}"><i class="bi bi-calendar-week me-2"></i>Timetable</a>
     {% if assigned_classes %}
         <div class="dropdown-divider"></div>
         <h6 class="dropdown-header">My Assigned Classes</h6>
@@ -57,11 +64,6 @@
         <div>
             <h1 class="saas-page-title">Welcome back, {{ username }}</h1>
             <p class="saas-page-subtitle">Select an assigned class to take attendance, post assignments, upload notes, evaluate marks, or notify students.</p>
-        </div>
-        <div class="quick-action-bar">
-            <a href="{{ url_for('faculty_admin_notices_page') }}" class="saas-action-btn primary">
-                <i class="bi bi-bell"></i><span>Admin Notices</span>
-            </a>
         </div>
     </div>
 
@@ -93,15 +95,6 @@
                 </div>
                 <span class="kpi-icon kpi-icon-violet"><i class="bi bi-journal-text"></i></span>
             </div>
-        </div>
-        <div class="col-sm-6 col-xl-3">
-            <a href="{{ url_for('faculty_admin_notices_page') }}" class="kpi-card kpi-clickable">
-                <div>
-                    <div class="kpi-label">Evaluated Marks</div>
-                    <div class="kpi-value" id="statExamMarks">0</div>
-                </div>
-                <span class="kpi-icon kpi-icon-amber"><i class="bi bi-award-fill"></i></span>
-            </a>
         </div>
     </div>
 
@@ -153,5 +146,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/faculty.js') }}?v=2"></script>
+<script src="{{ url_for('static', filename='js/faculty.js') }}?v=10"></script>
 {% endblock %}

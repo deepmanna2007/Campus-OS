@@ -1,4 +1,4 @@
-/* Campus OS — Unified Modern SaaS Design System */
+/* Campus OS — Unified Modern Design System */
 
 :root {
     --saas-bg: #f8fafc;
@@ -367,7 +367,7 @@ h1, h2, h3, h4, h5, .font-display {
 .kpi-icon-violet { background: var(--saas-violet-soft); color: var(--saas-violet); }
 .kpi-icon-rose { background: var(--saas-rose-soft); color: var(--saas-rose); }
 
-/* ================= SAAS CARDS & WORKSPACE CARDS ================= */
+/* ================= CARDS & WORKSPACE CARDS ================= */
 .saas-card {
     background: var(--saas-surface);
     border: 1px solid var(--saas-border);
@@ -765,4 +765,131 @@ h1, h2, h3, h4, h5, .font-display {
     .workspace-banner {
         padding: 1.15rem 1.25rem;
     }
+}
+
+/* ================= DYNAMIC NOTIFICATION BELL & DROPDOWN ================= */
+.saas-notif-dot {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    box-shadow: 0 0 0 2px #ffffff;
+}
+
+.saas-notif-menu {
+    width: 360px;
+    max-width: calc(100vw - 1.5rem);
+    overflow: hidden;
+}
+
+.saas-notif-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid var(--saas-border);
+    background: #f8fafc;
+}
+
+.saas-notif-list {
+    max-height: 380px;
+    overflow-y: auto;
+}
+
+.saas-notif-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    width: 100%;
+    text-align: left;
+    border: none;
+    border-bottom: 1px solid #f1f5f9;
+    background: #ffffff;
+    padding: 0.7rem 0.9rem;
+    cursor: pointer;
+    transition: background-color 0.14s ease;
+}
+
+.saas-notif-item:last-child {
+    border-bottom: none;
+}
+
+.saas-notif-item:hover {
+    background: #f8fafc;
+}
+
+.saas-notif-item.unread {
+    background: #eff6ff;
+}
+
+.saas-notif-item.unread:hover {
+    background: #dbeafe;
+}
+
+.saas-notif-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.95rem;
+}
+
+.notif-ico-blue { background: #dbeafe; color: #1d4ed8; }
+.notif-ico-emerald { background: #d1fae5; color: #047857; }
+.notif-ico-violet { background: #ede9fe; color: #6d28d9; }
+.notif-ico-amber { background: #fef3c7; color: #b45309; }
+.notif-ico-rose { background: #ffe4e6; color: #be123c; }
+
+.saas-notif-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.saas-notif-title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #0f172a;
+    line-height: 1.3;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.saas-unread-pip {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #2563eb;
+    flex-shrink: 0;
+}
+
+.saas-notif-msg {
+    font-size: 0.76rem;
+    color: #475569;
+    margin-top: 2px;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.saas-notif-time {
+    font-size: 0.7rem;
+    color: #94a3b8;
+    margin-top: 3px;
 }

@@ -6,111 +6,137 @@
 {% block role_label %}Student{% endblock %}
 {% block user_role_subtitle %}Student Portal{% endblock %}
 {% block user_menu_extra %}{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/timetable.css') }}">
+{% endblock %}
 {% block body_attrs %}data-page="student-routines"{% endblock %}
 
 {% block nav_links %}
-    <a href="{{ url_for('student_dashboard') }}" class="saas-nav-item">
-        <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
-    </a>
-    <div class="dropdown">
-        <button class="saas-nav-item dropdown-toggle" type="button" data-bs-toggle="dropdown">
-            <i class="bi bi-journal-bookmark"></i><span>My Classes</span>
-        </button>
-        <ul class="dropdown-menu saas-dropdown mt-2">
-            {% if enrolled_classes %}
-                {% for cls in enrolled_classes %}
-                    <li>
-                        <a class="dropdown-item" href="{{ url_for('student_class_workspace', class_id=cls.id) }}">
-                            <span class="fw-semibold text-primary me-1">{{ cls.class_code }}</span>
-                            <span>{{ cls.class_name }}</span>
-                        </a>
-                    </li>
-                {% endfor %}
-            {% else %}
-                <li><span class="dropdown-item-text small text-muted">No classes assigned yet</span></li>
-            {% endif %}
-        </ul>
-    </div>
-    <a href="{{ url_for('student_notices_page') }}" class="saas-nav-item">
-        <i class="bi bi-bell"></i><span>Notices</span>
-    </a>
-    <a href="{{ url_for('student_routines_page') }}" class="saas-nav-item active">
-        <i class="bi bi-calendar-week"></i><span>Timetable</span>
-    </a>
+<a href="{{ url_for('student_dashboard') }}" class="saas-nav-item">
+    <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+</a>
+<div class="dropdown">
+    <button class="saas-nav-item dropdown-toggle" type="button" data-bs-toggle="dropdown">
+        <i class="bi bi-journal-bookmark"></i><span>My Classes</span>
+    </button>
+    <ul class="dropdown-menu saas-dropdown mt-2">
+        {% if enrolled_classes %}
+        {% for cls in enrolled_classes %}
+        <li>
+            <a class="dropdown-item" href="{{ url_for('student_class_workspace', class_id=cls.id) }}">
+                <span class="fw-semibold text-primary me-1">{{ cls.class_code }}</span>
+                <span>{{ cls.class_name }}</span>
+            </a>
+        </li>
+        {% endfor %}
+        {% else %}
+        <li><span class="dropdown-item-text small text-muted">No classes assigned yet</span></li>
+        {% endif %}
+    </ul>
+</div>
+<a href="{{ url_for('student_notices_page') }}" class="saas-nav-item">
+    <i class="bi bi-bell"></i><span>Notices</span>
+</a>
+<a href="{{ url_for('student_routines_page') }}" class="saas-nav-item active">
+    <i class="bi bi-calendar-week"></i><span>Timetable</span>
+</a>
 {% endblock %}
 
 {% block mobile_nav_links %}
-    <a class="dropdown-item" href="{{ url_for('student_dashboard') }}"><i class="bi bi-grid-1x2 me-2"></i>Dashboard</a>
-    <a class="dropdown-item" href="{{ url_for('student_notices_page') }}"><i class="bi bi-bell me-2"></i>Notices</a>
-    <a class="dropdown-item active" href="{{ url_for('student_routines_page') }}"><i class="bi bi-calendar-week me-2"></i>Timetable</a>
+<a class="dropdown-item" href="{{ url_for('student_dashboard') }}"><i class="bi bi-grid-1x2 me-2"></i>Dashboard</a>
+<a class="dropdown-item" href="{{ url_for('student_notices_page') }}"><i class="bi bi-bell me-2"></i>Notices</a>
+<a class="dropdown-item active" href="{{ url_for('student_routines_page') }}"><i
+        class="bi bi-calendar-week me-2"></i>Timetable</a>
 {% endblock %}
 
 {% block breadcrumb_bar %}
-    <div class="saas-breadcrumb-bar">
-        <ol class="saas-breadcrumb">
-            <li><a href="{{ url_for('student_dashboard') }}">Dashboard</a></li>
-            <li class="sep"><i class="bi bi-chevron-right"></i></li>
-            <li class="current">Class &amp; Exam Timetable</li>
-        </ol>
-    </div>
+<div class="saas-breadcrumb-bar">
+    <ol class="saas-breadcrumb">
+        <li><a href="{{ url_for('student_dashboard') }}">Dashboard</a></li>
+        <li class="sep"><i class="bi bi-chevron-right"></i></li>
+        <li class="current">Class &amp; Exam Timetable</li>
+    </ol>
+</div>
 {% endblock %}
 
 {% block content %}
-    <div class="saas-page-header">
-        <div>
-            <h1 class="saas-page-title">Class &amp; Exam Timetable</h1>
-            <p class="saas-page-subtitle">Your weekly class schedule and Admin-published exam routine for your enrolled classes.</p>
-        </div>
+<div class="saas-page-header no-print">
+    <div>
+        <h1 class="saas-page-title">Class &amp; Exam Timetable</h1>
+        <p class="saas-page-subtitle">Your latest published class routine (with live daily substitutions &amp;
+            cancellations) and Admin-published exam schedule.</p>
     </div>
+    <div class="quick-action-bar">
+        <div class="d-flex align-items-center gap-2 bg-white border rounded-3 px-2 py-1">
+            <label for="stuTimetableDate" class="small fw-semibold text-muted mb-0">Date:</label>
+            <input type="date" id="stuTimetableDate" class="form-control form-control-sm border-0 p-0"
+                style="width: 135px;">
+        </div>
+        <button type="button" class="saas-action-btn" id="btnStuPrintRoutine">
+            <i class="bi bi-printer"></i><span>Print / PDF</span>
+        </button>
+    </div>
+</div>
 
-    <div class="saas-card mb-4">
-        <div class="saas-card-header">
-            <h2 class="saas-card-title">Weekly Class Routine</h2>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead>
-                    <tr>
-                        <th>Class</th>
-                        <th>Day</th>
-                        <th>Time</th>
-                        <th>Subject</th>
-                        <th>Faculty</th>
-                        <th>Room</th>
-                    </tr>
-                </thead>
-                <tbody id="studentClassRoutineBody"></tbody>
-            </table>
-        </div>
-    </div>
+<!-- Daily Temporary Changes Banner (only shown when a class is substituted/cancelled on selected date) -->
+<div id="stuDailyChangesBanner" class="mb-4 no-print" hidden></div>
 
-    <div class="saas-card">
-        <div class="saas-card-header">
-            <h2 class="saas-card-title">Exam Routine (Published by Admin)</h2>
-            <input type="search"
-                   id="examRoutineSearch"
-                   class="form-control form-control-sm search-input"
-                   placeholder="Search exam, class, subject, room...">
-        </div>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead>
-                    <tr>
-                        <th>Exam Name</th>
-                        <th>Class</th>
-                        <th>Subject</th>
-                        <th>Date</th>
-                        <th>Time</th>
-                        <th>Room</th>
-                    </tr>
-                </thead>
-                <tbody id="studentExamRoutineBody"></tbody>
-            </table>
-        </div>
+<!-- Official College Routine Grid (Same box-shaped layout as Admin) -->
+<div id="stuOfficialTimetableCard" class="mb-4" hidden>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 no-print">
+        <div class="small text-muted" id="stuTimetableMeta">Viewing latest published weekly routine</div>
+        <span class="badge bg-primary-subtle text-primary" id="stuSelectedDayBadge">Today</span>
     </div>
+    <div id="stuCollegeRoutineHost"></div>
+</div>
+
+<!-- Fallback Weekly Class Routine Table (shown only if no structured timetable is published yet) -->
+<div class="saas-card mb-4 no-print" id="stuLegacyRoutineCard">
+    <div class="saas-card-header">
+        <h2 class="saas-card-title">Weekly Class Routine</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Class</th>
+                    <th>Day</th>
+                    <th>Time</th>
+                    <th>Subject</th>
+                    <th>Faculty</th>
+                    <th>Room</th>
+                </tr>
+            </thead>
+            <tbody id="studentClassRoutineBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="saas-card no-print" id="exam-routine">
+    <div class="saas-card-header">
+        <h2 class="saas-card-title">Exam Routine</h2>
+        <input type="search" id="examRoutineSearch" class="form-control form-control-sm search-input"
+            placeholder="Search exam, class, subject, room...">
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Exam Name</th>
+                    <th>Subject</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Room / Hall</th>
+                    <th>Assigned Faculty</th>
+                </tr>
+            </thead>
+            <tbody id="studentExamRoutineBody"></tbody>
+        </table>
+    </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/student.js') }}"></script>
+<script src="{{ url_for('static', filename='js/student.js') }}?v=14"></script>
 {% endblock %}

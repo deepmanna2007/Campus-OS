@@ -5,7 +5,13 @@
 {% block role_chip_class %}chip-primary{% endblock %}
 {% block role_label %}Admin{% endblock %}
 {% block user_role_subtitle %}System Administrator{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
+{% block user_menu_extra %}{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% if active_module in ['timetable', 'examinations'] %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/timetable.css') }}">
+{% endif %}
+{% endblock %}
 {% block body_attrs %}data-page="admin-module" data-module="{{ active_module }}"{% endblock %}
 
 {% block nav_links %}
@@ -13,24 +19,22 @@
         <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
     </a>
     <div class="dropdown">
-        <button class="saas-nav-item {% if active_module not in ['classes', 'notices'] %}active{% endif %} dropdown-toggle" type="button" data-bs-toggle="dropdown">
+        <button class="saas-nav-item {% if active_module != 'notices' %}active{% endif %} dropdown-toggle" type="button" data-bs-toggle="dropdown">
             <i class="bi bi-layers"></i><span>Modules</span>
         </button>
         <ul class="dropdown-menu saas-dropdown mt-2">
             {% for slug, meta in all_modules.items() %}
+                {% if slug != 'notices' %}
                 <li>
                     <a class="dropdown-item {% if slug == active_module %}active{% endif %}"
                        href="{{ url_for('admin_module_workspace', module=slug) }}">
                         <i class="bi {{ meta.icon }} me-2"></i>{{ meta.title }}
                     </a>
                 </li>
+                {% endif %}
             {% endfor %}
         </ul>
     </div>
-    <a href="{{ url_for('admin_module_workspace', module='classes') }}"
-       class="saas-nav-item {% if active_module == 'classes' %}active{% endif %}">
-        <i class="bi bi-journal-bookmark"></i><span>Classes</span>
-    </a>
     <a href="{{ url_for('admin_module_workspace', module='notices') }}"
        class="saas-nav-item {% if active_module == 'notices' %}active{% endif %}">
         <i class="bi bi-megaphone"></i><span>Notices</span>
@@ -56,22 +60,6 @@
             <li class="sep"><i class="bi bi-chevron-right"></i></li>
             <li class="current">{{ module_meta.title }}</li>
         </ol>
-
-        <div class="dropdown">
-            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                <i class="bi bi-arrow-left-right me-1"></i>Switch Module
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end saas-dropdown mt-1">
-                {% for slug, meta in all_modules.items() %}
-                    <li>
-                        <a class="dropdown-item {% if slug == active_module %}active{% endif %}"
-                           href="{{ url_for('admin_module_workspace', module=slug) }}">
-                            <i class="bi {{ meta.icon }} me-2"></i>{{ meta.title }}
-                        </a>
-                    </li>
-                {% endfor %}
-            </ul>
-        </div>
     </div>
 {% endblock %}
 
@@ -93,12 +81,6 @@
                 <button type="button" class="btn btn-primary btn-sm px-3" id="addClassroomBtn"><i class="bi bi-plus-lg me-1"></i>Add Classroom</button>
             {% elif active_module == 'classes' %}
                 <button type="button" class="btn btn-primary btn-sm px-3" id="addClassBtn"><i class="bi bi-plus-lg me-1"></i>Create Class</button>
-            {% elif active_module == 'timetable' %}
-                <button type="button" class="btn btn-primary btn-sm px-3" id="addClassRoutineBtn"><i class="bi bi-plus-lg me-1"></i>Create Timetable Entry</button>
-            {% elif active_module == 'attendance' %}
-                <button type="button" class="btn btn-primary btn-sm px-3" id="openMarkAttendanceBtn"><i class="bi bi-check2-square me-1"></i>Mark Class Attendance</button>
-            {% elif active_module == 'examinations' %}
-                <button type="button" class="btn btn-primary btn-sm px-3" id="addExamRoutineBtn"><i class="bi bi-plus-lg me-1"></i>Schedule Exam</button>
             {% elif active_module == 'notices' %}
                 <button type="button" class="btn btn-primary btn-sm px-3" id="addNoticeBtn"><i class="bi bi-plus-lg me-1"></i>Publish Notice</button>
             {% endif %}
@@ -115,7 +97,7 @@
                 <table class="table table-hover align-middle">
                     <thead>
                         <tr>
-                            <th>ID</th><th>Name</th><th>Email</th><th>Department</th><th>Year / Sem</th><th>Phone</th><th class="text-end">Actions</th>
+                            <th>ID</th><th>Name</th><th>Email</th><th>Department</th><th>Year / Sem / Section</th><th>Phone</th><th class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody id="studentTableBody"></tbody>
@@ -211,30 +193,7 @@
         </div>
 
     {% elif active_module == 'timetable' %}
-        <div class="saas-card">
-            <div class="saas-card-header">
-                <div class="d-flex flex-wrap gap-2">
-                    <select id="crFilterClass" class="form-select form-select-sm filter-select">
-                        <option value="">All Classes</option>
-                    </select>
-                    <select id="crFilterDay" class="form-select form-select-sm filter-select">
-                        <option value="">All Days</option>
-                        <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
-                        <option>Thursday</option><option>Friday</option><option>Saturday</option>
-                    </select>
-                </div>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle">
-                    <thead>
-                        <tr>
-                            <th>Class</th><th>Day</th><th>Time</th><th>Subject</th><th>Faculty</th><th>Room</th><th class="text-end">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="classRoutineTableBody"></tbody>
-                </table>
-            </div>
-        </div>
+        {% include "_timetable_workspace.html" %}
 
     {% elif active_module == 'attendance' %}
         <div class="row g-3 mb-4">
@@ -275,7 +234,7 @@
                 <table class="table table-sm table-hover align-middle">
                     <thead>
                         <tr>
-                            <th>Student ID</th><th>Student Name</th><th>Present</th><th>Absent</th><th>Late</th><th>Total</th><th>Percentage</th>
+                            <th>Student ID</th><th>Student Name</th><th>Present</th><th>Absent</th><th>Total</th><th>Percentage</th>
                         </tr>
                     </thead>
                     <tbody id="attendanceSummaryBody"></tbody>
@@ -294,23 +253,7 @@
         </div>
 
         <section id="tab-exam-schedule" class="workspace-pane">
-            <div class="saas-card">
-                <div class="saas-card-header">
-                    <select id="erFilterClass" class="form-select form-select-sm filter-select">
-                        <option value="">All Classes</option>
-                    </select>
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle">
-                        <thead>
-                            <tr>
-                                <th>Exam Name</th><th>Class</th><th>Subject</th><th>Date</th><th>Time</th><th>Room</th><th class="text-end">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="examRoutineTableBody"></tbody>
-                    </table>
-                </div>
-            </div>
+            {% include "_exam_workspace.html" %}
         </section>
 
         <section id="tab-exam-marks" class="workspace-pane" hidden>
@@ -341,8 +284,7 @@
         <div class="saas-card">
             <div class="saas-card-header">
                 <select id="noticeFilterAudience" class="form-select form-select-sm filter-select">
-                    <option value="">All Audiences</option>
-                    <option value="All">All</option>
+                    <option value="">All</option>
                     <option value="Faculty">Faculty</option>
                     <option value="Students">Students</option>
                 </select>
@@ -359,5 +301,10 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin.js') }}?v=12"></script>
+{% if active_module == 'timetable' %}
+<script src="{{ url_for('static', filename='js/timetable.js') }}?v=7"></script>
+{% elif active_module == 'examinations' %}
+<script src="{{ url_for('static', filename='js/exam_schedule.js') }}?v=2"></script>
+{% endif %}
 {% endblock %}

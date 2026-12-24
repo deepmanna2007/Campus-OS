@@ -1,0 +1,124 @@
+{% extends "saas_base.html" %}
+
+{% block title %}Class Timetable &amp; Examination Schedule — Faculty Portal | Campus OS{% endblock %}
+{% block brand_url %}{{ url_for('faculty_dashboard') }}{% endblock %}
+{% block role_chip_class %}chip-emerald{% endblock %}
+{% block role_label %}Faculty{% endblock %}
+{% block user_role_subtitle %}Faculty Portal{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/faculty.css') }}?v=2">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/timetable.css') }}">
+{% endblock %}
+{% block body_attrs %}data-page="faculty-timetable"{% endblock %}
+
+{% block nav_links %}
+    <a href="{{ url_for('faculty_dashboard') }}" class="saas-nav-item">
+        <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+    </a>
+    <div class="dropdown">
+        <button class="saas-nav-item dropdown-toggle" type="button" data-bs-toggle="dropdown">
+            <i class="bi bi-journal-bookmark"></i><span>My Classes</span>
+        </button>
+        <ul class="dropdown-menu saas-dropdown mt-2">
+            {% if assigned_classes %}
+                {% for cls in assigned_classes %}
+                    <li>
+                        <a class="dropdown-item" href="{{ url_for('faculty_class_workspace', class_id=cls.id) }}">
+                            <span class="fw-semibold text-primary me-1">{{ cls.class_code }}</span>
+                            <span>{{ cls.class_name }}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            {% else %}
+                <li><span class="dropdown-item-text small text-muted">No classes assigned yet</span></li>
+            {% endif %}
+        </ul>
+    </div>
+    <a href="{{ url_for('faculty_admin_notices_page') }}" class="saas-nav-item">
+        <i class="bi bi-bell"></i><span>Admin Notices</span>
+    </a>
+    <a href="{{ url_for('faculty_timetable_page') }}" class="saas-nav-item active">
+        <i class="bi bi-calendar-week"></i><span>Timetable</span>
+    </a>
+{% endblock %}
+
+{% block mobile_nav_links %}
+    <a class="dropdown-item" href="{{ url_for('faculty_dashboard') }}"><i class="bi bi-grid-1x2 me-2"></i>Dashboard</a>
+    <a class="dropdown-item" href="{{ url_for('faculty_admin_notices_page') }}"><i class="bi bi-bell me-2"></i>Admin Notices</a>
+    <a class="dropdown-item active" href="{{ url_for('faculty_timetable_page') }}"><i class="bi bi-calendar-week me-2"></i>Timetable</a>
+{% endblock %}
+
+{% block breadcrumb_bar %}
+    <div class="saas-breadcrumb-bar no-print">
+        <ol class="saas-breadcrumb">
+            <li><a href="{{ url_for('faculty_dashboard') }}">Dashboard</a></li>
+            <li class="sep"><i class="bi bi-chevron-right"></i></li>
+            <li class="current">Timetable &amp; Examination Schedule</li>
+        </ol>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <div class="saas-page-header no-print">
+        <div>
+            <h1 class="saas-page-title">Class Timetable &amp; Examination Schedule</h1>
+            <p class="saas-page-subtitle">Published class timetables for your assigned sections and your assigned examination duties.</p>
+        </div>
+        <div class="quick-action-bar">
+            <a href="#exam-schedule" class="saas-action-btn">
+                <i class="bi bi-calendar2-check"></i><span>Exam Duties</span>
+            </a>
+            <button type="button" class="saas-action-btn primary" id="btnFacPrintTimetable">
+                <i class="bi bi-printer"></i><span>Print / PDF</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- SECTION 1: PUBLISHED CLASS TIMETABLE (ASSIGNED SECTIONS) -->
+    <div class="mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 no-print">
+            <div class="small text-muted">
+                <i class="bi bi-grid-3x3 me-1 text-primary"></i>
+                Showing published class timetables for the sections you teach. Your assigned periods are highlighted in blue.
+            </div>
+        </div>
+        <div id="facStructuredTimetableHost">
+            <div class="saas-card saas-empty-state">Loading your published class timetable...</div>
+        </div>
+    </div>
+
+    <!-- SECTION 2: ASSIGNED EXAMINATION SCHEDULES -->
+    <div class="saas-card" id="exam-schedule">
+        <div class="saas-card-header flex-wrap gap-2">
+            <div>
+                <h2 class="saas-card-title mb-0"><i class="bi bi-calendar2-check me-2 text-primary"></i>Assigned Examination Schedule</h2>
+                <small class="text-muted">Published examinations in which you have examination/invigilation duties.</small>
+            </div>
+            <input type="search" id="facExamSearch" class="form-control form-control-sm search-input no-print"
+                placeholder="Search exam, subject, room, date...">
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Date &amp; Day</th>
+                        <th>Time</th>
+                        <th>Examination &amp; Subject</th>
+                        <th>Year / Dept / Section</th>
+                        <th>Room / Hall</th>
+                        <th>Assigned Faculty</th>
+                    </tr>
+                </thead>
+                <tbody id="facExamScheduleBody">
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">Loading examination schedule...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/faculty.js') }}?v=10"></script>
+{% endblock %}

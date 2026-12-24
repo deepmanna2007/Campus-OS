@@ -72,8 +72,10 @@ class Student(db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     department = db.Column(db.String(100), nullable=True)
+    academic_year = db.Column(db.String(30), nullable=True)
     year = db.Column(db.Integer, nullable=True)
     semester = db.Column(db.Integer, nullable=True)
+    section = db.Column(db.String(30), nullable=True)
     phoneno = db.Column(db.String(20), nullable=True)
 
 
@@ -135,17 +137,52 @@ class ClassRoutine(db.Model):
     room_no = db.Column(db.String(50), nullable=True)
 
 
+class ExamScheduleBatch(db.Model):
+    __tablename__ = "exam_schedule_batch"
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(180), nullable=False)
+    exam_type = db.Column(db.String(60), nullable=False, default="End-Semester")
+    academic_year = db.Column(db.String(30), nullable=False)
+    term = db.Column(db.String(20), nullable=False, default="Odd")
+    branch = db.Column(db.String(100), nullable=False)
+    year = db.Column(db.Integer, nullable=False, default=3)
+    semester = db.Column(db.Integer, nullable=False, default=5)
+    sections_json = db.Column(db.Text, nullable=False, default="[]")
+    start_date = db.Column(db.String(20), nullable=False)
+    gap_days = db.Column(db.Integer, nullable=False, default=1)
+    skip_sundays = db.Column(db.Boolean, nullable=False, default=True)
+    default_start_time = db.Column(db.String(10), nullable=False, default="10:00")
+    default_end_time = db.Column(db.String(10), nullable=False, default="13:00")
+    subjects_json = db.Column(db.Text, nullable=False, default="[]")
+    status = db.Column(db.String(20), nullable=False, default="Generated")  # Generated, Published
+    published_at = db.Column(db.String(30), nullable=True)
+    created_at = db.Column(db.String(30), nullable=False, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M"))
+    updated_at = db.Column(db.String(30), nullable=False, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M"))
+
+
 class ExamRoutine(db.Model):
     __tablename__ = "exam_routine"
 
     id = db.Column(db.Integer, primary_key=True)
-    class_id = db.Column(db.Integer, db.ForeignKey("college_class.id", ondelete="CASCADE"), nullable=False)
+    batch_id = db.Column(db.Integer, db.ForeignKey("exam_schedule_batch.id", ondelete="CASCADE"), nullable=True)
+    class_id = db.Column(db.Integer, db.ForeignKey("college_class.id", ondelete="CASCADE"), nullable=True)
     exam_name = db.Column(db.String(120), nullable=False)
+    subject_code = db.Column(db.String(50), nullable=True)
     subject = db.Column(db.String(120), nullable=False)
     exam_date = db.Column(db.String(20), nullable=False)
     start_time = db.Column(db.String(10), nullable=False)
     end_time = db.Column(db.String(10), nullable=False)
     room_no = db.Column(db.String(50), nullable=True)
+    academic_year = db.Column(db.String(30), nullable=True)
+    department = db.Column(db.String(100), nullable=True)
+    year = db.Column(db.Integer, nullable=True)
+    semester = db.Column(db.Integer, nullable=True)
+    section = db.Column(db.String(30), nullable=True)
+    faculty_ids_json = db.Column(db.Text, nullable=False, default="[]")
+    notes = db.Column(db.Text, nullable=True)
+    status = db.Column(db.String(20), nullable=False, default="Published")
+    updated_at = db.Column(db.String(30), nullable=True, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M"))
 
 
 class Attendance(db.Model):
@@ -155,7 +192,7 @@ class Attendance(db.Model):
     class_id = db.Column(db.Integer, db.ForeignKey("college_class.id", ondelete="CASCADE"), nullable=False)
     student_id = db.Column(db.Integer, db.ForeignKey("student.id", ondelete="CASCADE"), nullable=False)
     date = db.Column(db.String(20), nullable=False)
-    status = db.Column(db.String(20), nullable=False)  # Present, Absent, Late
+    status = db.Column(db.String(20), nullable=False)  # Present, Absent
     marked_by = db.Column(db.String(100), nullable=True)
     __table_args__ = (db.UniqueConstraint("class_id", "student_id", "date", name="uq_attendance_entry"),)
 
@@ -200,6 +237,18 @@ class StudyNote(db.Model):
     uploaded_at = db.Column(db.String(30), nullable=False, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M"))
 
 
+class ClassExam(db.Model):
+    __tablename__ = "class_exam"
+
+    id = db.Column(db.Integer, primary_key=True)
+    class_id = db.Column(db.Integer, db.ForeignKey("college_class.id", ondelete="CASCADE"), nullable=False)
+    faculty_id = db.Column(db.Integer, db.ForeignKey("faculty.id", ondelete="CASCADE"), nullable=False)
+    exam_name = db.Column(db.String(120), nullable=False)
+    max_marks = db.Column(db.Float, nullable=False, default=100.0)
+    created_at = db.Column(db.String(30), nullable=False, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M"))
+    __table_args__ = (db.UniqueConstraint("class_id", "exam_name", name="uq_class_exam_name"),)
+
+
 class ExamMark(db.Model):
     __tablename__ = "exam_mark"
 
@@ -228,6 +277,183 @@ class AssignmentSubmission(db.Model):
     file_name = db.Column(db.String(255), nullable=True)
     submitted_at = db.Column(db.String(30), nullable=False, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M"))
     __table_args__ = (db.UniqueConstraint("assignment_id", "student_id", name="uq_assignment_student"),)
+
+
+class TimetableConfig(db.Model):
+    __tablename__ = "timetable_config"
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(160), nullable=False)
+    academic_year = db.Column(db.String(30), nullable=False, default="2026-2027")
+    term = db.Column(db.String(20), nullable=False, default="Odd")
+    branch = db.Column(db.String(80), nullable=False, default="CSE")
+    year = db.Column(db.Integer, nullable=False, default=3)
+    semester = db.Column(db.Integer, nullable=False, default=5)
+    working_days_json = db.Column(db.Text, nullable=False)
+    periods_json = db.Column(db.Text, nullable=False)
+    sections_json = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="Draft")  # Draft, Published
+    published_at = db.Column(db.String(30), nullable=True)
+    created_at = db.Column(db.String(30), nullable=False, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M"))
+    updated_at = db.Column(db.String(30), nullable=False, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M"))
+
+
+class TimetableSubjectAssignment(db.Model):
+    __tablename__ = "timetable_subject_assignment"
+
+    id = db.Column(db.Integer, primary_key=True)
+    config_id = db.Column(db.Integer, db.ForeignKey("timetable_config.id", ondelete="CASCADE"), nullable=False)
+    section_code = db.Column(db.String(40), nullable=False)
+    class_id = db.Column(db.Integer, db.ForeignKey("college_class.id", ondelete="SET NULL"), nullable=True)
+    subject_code = db.Column(db.String(40), nullable=False)
+    subject_name = db.Column(db.String(140), nullable=False)
+    session_type = db.Column(db.String(30), nullable=False, default="Theory")  # Theory, Practical, Activity
+    weekly_hours = db.Column(db.Integer, nullable=False, default=3)
+    consecutive_periods = db.Column(db.Integer, nullable=False, default=1)
+    faculty_id = db.Column(db.Integer, db.ForeignKey("faculty.id", ondelete="SET NULL"), nullable=True)
+    secondary_faculty_ids_json = db.Column(db.Text, nullable=False, default="[]")
+    preferred_room_no = db.Column(db.String(50), nullable=True)
+    requires_lab = db.Column(db.Boolean, nullable=False, default=False)
+    min_capacity = db.Column(db.Integer, nullable=False, default=30)
+
+
+class FacultyAvailability(db.Model):
+    __tablename__ = "faculty_availability"
+
+    id = db.Column(db.Integer, primary_key=True)
+    faculty_id = db.Column(db.Integer, db.ForeignKey("faculty.id", ondelete="CASCADE"), unique=True, nullable=False)
+    max_hours_per_day = db.Column(db.Integer, nullable=False, default=5)
+    max_hours_per_week = db.Column(db.Integer, nullable=False, default=20)
+    unavailable_slots_json = db.Column(db.Text, nullable=False, default="[]")
+    updated_at = db.Column(db.String(30), nullable=False, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M"))
+
+
+class TimetableEntry(db.Model):
+    __tablename__ = "timetable_entry"
+
+    id = db.Column(db.Integer, primary_key=True)
+    config_id = db.Column(db.Integer, db.ForeignKey("timetable_config.id", ondelete="CASCADE"), nullable=False)
+    section_code = db.Column(db.String(40), nullable=False)
+    class_id = db.Column(db.Integer, db.ForeignKey("college_class.id", ondelete="SET NULL"), nullable=True)
+    day_of_week = db.Column(db.String(20), nullable=False)
+    period_number = db.Column(db.Integer, nullable=False)
+    span = db.Column(db.Integer, nullable=False, default=1)
+    start_time = db.Column(db.String(10), nullable=False)
+    end_time = db.Column(db.String(10), nullable=False)
+    subject_code = db.Column(db.String(40), nullable=False, default="")
+    subject_name = db.Column(db.String(140), nullable=False)
+    session_type = db.Column(db.String(30), nullable=False, default="Theory")
+    faculty_id = db.Column(db.Integer, db.ForeignKey("faculty.id", ondelete="SET NULL"), nullable=True)
+    secondary_faculty_ids_json = db.Column(db.Text, nullable=False, default="[]")
+    room_no = db.Column(db.String(50), nullable=True)
+    is_published = db.Column(db.Boolean, nullable=False, default=False)
+
+
+class FacultyAbsence(db.Model):
+    __tablename__ = "faculty_absence"
+
+    id = db.Column(db.Integer, primary_key=True)
+    faculty_id = db.Column(db.Integer, db.ForeignKey("faculty.id", ondelete="CASCADE"), nullable=False)
+    absence_date = db.Column(db.String(20), nullable=False)  # YYYY-MM-DD
+    periods_json = db.Column(db.Text, nullable=False, default="[]")  # [] = full day
+    reason = db.Column(db.Text, nullable=True)
+    reported_by = db.Column(db.String(30), nullable=False, default="Faculty")  # Faculty, Admin
+    status = db.Column(db.String(30), nullable=False, default="Pending")  # Pending, Acknowledged, Resolved
+    admin_note = db.Column(db.String(255), nullable=True)
+    created_at = db.Column(db.String(30), nullable=False, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M"))
+
+
+class TimetableOverride(db.Model):
+    __tablename__ = "timetable_override"
+
+    id = db.Column(db.Integer, primary_key=True)
+    entry_id = db.Column(db.Integer, db.ForeignKey("timetable_entry.id", ondelete="CASCADE"), nullable=False)
+    override_date = db.Column(db.String(20), nullable=False)  # YYYY-MM-DD
+    action = db.Column(db.String(30), nullable=False)  # Substitute, Cancelled, Rescheduled
+    original_faculty_id = db.Column(db.Integer, db.ForeignKey("faculty.id", ondelete="SET NULL"), nullable=True)
+    substitute_faculty_id = db.Column(db.Integer, db.ForeignKey("faculty.id", ondelete="SET NULL"), nullable=True)
+    new_room_no = db.Column(db.String(50), nullable=True)
+    reason = db.Column(db.String(255), nullable=True)
+    is_published = db.Column(db.Boolean, nullable=False, default=True)
+    created_by = db.Column(db.String(100), nullable=True)
+    created_at = db.Column(db.String(30), nullable=False, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M"))
+    __table_args__ = (db.UniqueConstraint("entry_id", "override_date", name="uq_timetable_override_date"),)
+
+
+class TimetableNotification(db.Model):
+    __tablename__ = "timetable_notification"
+
+    id = db.Column(db.Integer, primary_key=True)
+    recipient_role = db.Column(db.String(20), nullable=False)  # student, faculty, admin
+    recipient_id = db.Column(db.Integer, nullable=True)
+    class_id = db.Column(db.Integer, nullable=True)
+    section_code = db.Column(db.String(40), nullable=True)
+    affected_date = db.Column(db.String(20), nullable=True)
+    change_type = db.Column(db.String(40), nullable=False, default="update")
+    title = db.Column(db.String(200), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    is_read = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.String(30), nullable=False, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M"))
+
+
+class UserNotification(db.Model):
+    """
+    Unified dynamic notification table for all Campus OS publications & uploads:
+    Admin/Faculty notices, assignments, study notes, exam routines, exam marks,
+    assignment submissions, timetables, and faculty absences.
+    """
+    __tablename__ = "user_notification"
+
+    id = db.Column(db.Integer, primary_key=True)
+    recipient_role = db.Column(db.String(20), nullable=False, index=True)  # student, faculty, admin
+    recipient_id = db.Column(db.Integer, nullable=True, index=True)  # None = all admins
+    category = db.Column(db.String(30), nullable=False, default="notice")
+    title = db.Column(db.String(200), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    link_url = db.Column(db.String(255), nullable=True)
+    class_id = db.Column(db.Integer, nullable=True)
+    is_read = db.Column(db.Boolean, nullable=False, default=False, index=True)
+    read_at = db.Column(db.String(30), nullable=True)
+    created_at = db.Column(db.String(30), nullable=False, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M"))
+
+
+def _enrolled_student_ids(class_id):
+    return [r.student_id for r in ClassStudent.query.filter_by(class_id=class_id).all()]
+
+
+def _emit_notifications(recipients, category, title, message, link_url=None, class_id=None):
+    """
+    Create dynamic UserNotification records for each (role, user_id) recipient.
+    Deduplicates identical notifications created within the same minute.
+    """
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+    seen_targets = set()
+    for role, uid in recipients or []:
+        target = (role, uid)
+        if target in seen_targets:
+            continue
+        seen_targets.add(target)
+        dup = UserNotification.query.filter_by(
+            recipient_role=role,
+            recipient_id=uid,
+            category=category,
+            title=title,
+            message=message,
+            created_at=now_str,
+        ).first()
+        if dup:
+            continue
+        db.session.add(UserNotification(
+            recipient_role=role,
+            recipient_id=uid,
+            category=category,
+            title=title,
+            message=message,
+            link_url=link_url,
+            class_id=class_id,
+            is_read=False,
+            created_at=now_str,
+        ))
 
 
 
@@ -406,7 +632,7 @@ ADMIN_MODULES = {
     },
     "attendance": {
         "title": "Attendance",
-        "subtitle": "Track institution-wide attendance analytics and mark class attendance.",
+        "subtitle": "Track institution-wide attendance analytics and student records.",
         "icon": "bi-clipboard-data",
     },
     "examinations": {
@@ -484,7 +710,11 @@ def admin_overview():
     present_count = Attendance.query.filter_by(status="Present").count()
     attendance_rate = round((present_count / total_attendance) * 100, 1) if total_attendance else 0.0
 
-    recent_notices = Notice.query.order_by(Notice.id.desc()).limit(5).all()
+    admin_notices_q = Notice.query.filter(
+        Notice.faculty_id.is_(None),
+        Notice.class_id.is_(None),
+    )
+    recent_notices = admin_notices_q.order_by(Notice.id.desc()).limit(5).all()
     return jsonify({
         "counts": {
             "faculty": Faculty.query.count(),
@@ -495,7 +725,7 @@ def admin_overview():
             "class_routines": ClassRoutine.query.count(),
             "exam_routines": ExamRoutine.query.count(),
             "exam_marks": ExamMark.query.count(),
-            "notices": Notice.query.count(),
+            "notices": admin_notices_q.count(),
             "attendance_records": total_attendance,
             "attendance_rate": attendance_rate,
         },
@@ -600,6 +830,79 @@ def admin_faculty_item(faculty_id):
     return jsonify({"message": "Faculty profile updated successfully."})
 
 
+# --- AVAILABLE SECTIONS LOOKUP (FOR STUDENT PROFILE ASSIGNMENT) ---
+
+@app.route("/api/admin/available-sections", methods=["GET"])
+@role_required("admin")
+def admin_available_sections():
+    import json as _json
+
+    academic_year = (request.args.get("academic_year") or "").strip()
+    department = (request.args.get("department") or "").strip()
+    year = _parse_int(request.args.get("year"))
+    semester = _parse_int(request.args.get("semester"))
+
+    configs = TimetableConfig.query.order_by(TimetableConfig.id.desc()).all()
+    all_academic_years = []
+    seen_ay = set()
+    for default_ay in ["2026-2027", "2025-2026", "2027-2028"]:
+        if default_ay not in seen_ay:
+            seen_ay.add(default_ay)
+            all_academic_years.append(default_ay)
+    for c in configs:
+        ay = (c.academic_year or "").strip()
+        if ay and ay not in seen_ay:
+            seen_ay.add(ay)
+            all_academic_years.insert(0, ay)
+
+    matched_sections = []
+    seen_sec = set()
+
+    def _add_sec(code):
+        cleaned = (code or "").strip().upper()
+        if cleaned and cleaned not in seen_sec:
+            seen_sec.add(cleaned)
+            matched_sections.append(cleaned)
+
+    for c in configs:
+        if academic_year and (c.academic_year or "").strip().lower() != academic_year.lower():
+            continue
+        if department and (c.branch or "").strip().lower() != department.lower():
+            continue
+        if year is not None and c.year != year:
+            continue
+        if semester is not None and c.semester != semester:
+            continue
+        try:
+            secs = _json.loads(c.sections_json or "[]")
+        except (TypeError, ValueError):
+            secs = []
+        for s in secs:
+            _add_sec(s.get("code"))
+
+    # Also include sections already assigned to students matching the same cohort
+    stu_q = Student.query.filter(Student.section.isnot(None))
+    if academic_year:
+        stu_q = stu_q.filter(db.func.lower(Student.academic_year) == academic_year.lower())
+    if department:
+        stu_q = stu_q.filter(db.func.lower(Student.department) == department.lower())
+    if year is not None:
+        stu_q = stu_q.filter(Student.year == year)
+    if semester is not None:
+        stu_q = stu_q.filter(Student.semester == semester)
+    for st in stu_q.all():
+        _add_sec(st.section)
+
+    # Sensible defaults if no timetable config has been created for this cohort yet
+    if not matched_sections:
+        matched_sections = ["SEC-A", "SEC-B", "SEC-C"]
+
+    return jsonify({
+        "sections": matched_sections,
+        "academic_years": all_academic_years,
+    })
+
+
 # --- STUDENT CRUD ---
 
 @app.route("/api/admin/students", methods=["GET", "POST"])
@@ -613,8 +916,10 @@ def admin_students_list():
                 "name": s.name,
                 "email": s.email,
                 "department": s.department or "",
+                "academic_year": s.academic_year or "",
                 "year": s.year,
                 "semester": s.semester,
+                "section": s.section or "",
                 "phoneno": "" if s.phoneno is None else str(s.phoneno),
             }
             for s in rows
@@ -624,17 +929,34 @@ def admin_students_list():
     name = (data.get("name") or "").strip()
     email = (data.get("email") or "").strip()
     password = (data.get("password") or "").strip()
-    department = (data.get("department") or "").strip() or None
+    department = (data.get("department") or "").strip()
+    academic_year = (data.get("academic_year") or "").strip()
     year = _parse_int(data.get("year"))
     semester = _parse_int(data.get("semester"))
-    phoneno = (data.get("phoneno") or "").strip() or None
-    custom_id = _parse_int(data.get("id"))
+    section = (data.get("section") or "").strip().upper()
+    phoneno = (data.get("phoneno") or "").strip()
+    raw_id = data.get("id")
+    custom_id = _parse_int(raw_id)
 
+    if raw_id is None or str(raw_id).strip() == "":
+        return jsonify({"error": "Student ID is required."}), 400
+    if custom_id is None or custom_id <= 0:
+        return jsonify({"error": "Student ID must be a valid positive number."}), 400
     if not name or not email or not password:
         return jsonify({"error": "Name, email, and password are required."}), 400
-    if data.get("id") and custom_id is None:
-        return jsonify({"error": "Student ID must be a valid number."}), 400
-    if custom_id is not None and Student.query.get(custom_id):
+    if not phoneno:
+        return jsonify({"error": "Phone number is required."}), 400
+    if not department:
+        return jsonify({"error": "Department is required."}), 400
+    if not academic_year:
+        return jsonify({"error": "Academic year is required."}), 400
+    if year is None:
+        return jsonify({"error": "Year is required."}), 400
+    if semester is None:
+        return jsonify({"error": "Semester is required."}), 400
+    if not section:
+        return jsonify({"error": "Section is required."}), 400
+    if Student.query.get(custom_id):
         return jsonify({"error": f"Student ID {custom_id} already exists."}), 409
     if Student.query.filter_by(email=email).first():
         return jsonify({"error": "A student with this email already exists."}), 409
@@ -645,8 +967,10 @@ def admin_students_list():
         email=email,
         password_hash=password,
         department=department,
+        academic_year=academic_year,
         year=year,
         semester=semester,
+        section=section,
         phoneno=phoneno,
     )
     db.session.add(student)
@@ -671,8 +995,27 @@ def admin_student_item(student_id):
     data = request.get_json(silent=True) or {}
     name = (data.get("name") or "").strip()
     email = (data.get("email") or "").strip()
+    department = (data.get("department") or "").strip()
+    academic_year = (data.get("academic_year") or "").strip()
+    year = _parse_int(data.get("year"))
+    semester = _parse_int(data.get("semester"))
+    section = (data.get("section") or "").strip().upper()
+    phoneno = (data.get("phoneno") or "").strip()
+
     if not name or not email:
         return jsonify({"error": "Name and email are required."}), 400
+    if not phoneno:
+        return jsonify({"error": "Phone number is required."}), 400
+    if not department:
+        return jsonify({"error": "Department is required."}), 400
+    if not academic_year:
+        return jsonify({"error": "Academic year is required."}), 400
+    if year is None:
+        return jsonify({"error": "Year is required."}), 400
+    if semester is None:
+        return jsonify({"error": "Semester is required."}), 400
+    if not section:
+        return jsonify({"error": "Section is required."}), 400
 
     existing = Student.query.filter(Student.email == email, Student.id != student_id).first()
     if existing:
@@ -680,10 +1023,12 @@ def admin_student_item(student_id):
 
     student.name = name
     student.email = email
-    student.department = (data.get("department") or "").strip() or None
-    student.year = _parse_int(data.get("year"))
-    student.semester = _parse_int(data.get("semester"))
-    student.phoneno = (data.get("phoneno") or "").strip() or None
+    student.department = department
+    student.academic_year = academic_year
+    student.year = year
+    student.semester = semester
+    student.section = section
+    student.phoneno = phoneno
     new_password = (data.get("password") or "").strip()
     if new_password:
         student.password_hash = new_password
@@ -1150,23 +1495,138 @@ def admin_class_routine_item(routine_id):
 
 # --- EXAM ROUTINE CRUD ---
 
+def _norm_sec_key(raw):
+    s = (raw or "").strip().upper()
+    if s in {"", "ALL", "ALL SECTIONS"}:
+        return ""
+    for prefix in ("SECTION-", "SECTION ", "SEC-", "SEC "):
+        if s.startswith(prefix):
+            s = s[len(prefix):].strip()
+            break
+    return s
+
+
+def _fmt_time_12h(hhmm):
+    val = (hhmm or "").strip()
+    if ":" not in val:
+        return val
+    parts = val.split(":")
+    try:
+        h = int(parts[0])
+        m = int(parts[1])
+    except (ValueError, IndexError):
+        return val
+    suffix = "PM" if h >= 12 else "AM"
+    h12 = 12 if h % 12 == 0 else h % 12
+    return f"{h12:02d}:{m:02d} {suffix}"
+
+
+def _resolve_exam_student_ids(exam):
+    """
+    Resolve students affected by an ExamRoutine strictly:
+    - Enrolled in exam.class_id, OR matching the class's (department, semester) (+ exam.academic_year if set).
+    - If exam.section is specified (not All), strictly filter to students assigned to that section.
+    """
+    target_sec = _norm_sec_key(exam.section)
+    cls_obj = CollegeClass.query.get(exam.class_id)
+    enrolled_ids = set(_enrolled_student_ids(exam.class_id))
+
+    candidates = set()
+    if enrolled_ids:
+        for stu in Student.query.filter(Student.id.in_(list(enrolled_ids))).all():
+            candidates.add(stu)
+
+    if cls_obj and cls_obj.department and cls_obj.semester is not None:
+        dept_l = cls_obj.department.strip().lower()
+        for stu in Student.query.filter_by(semester=cls_obj.semester).all():
+            if (stu.department or "").strip().lower() != dept_l:
+                continue
+            if exam.academic_year and stu.academic_year and stu.academic_year.strip().lower() != exam.academic_year.strip().lower():
+                continue
+            candidates.add(stu)
+
+    result = set()
+    for stu in candidates:
+        if target_sec:
+            if _norm_sec_key(stu.section) == target_sec:
+                result.add(stu.id)
+        else:
+            result.add(stu.id)
+    return sorted(result)
+
+
+def _notify_exam_change(exam, title, stu_msg, fac_msg=None, change_type="exam_update"):
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+    stu_ids = _resolve_exam_student_ids(exam)
+    sec_label = (exam.section or "").strip()
+    if sec_label.upper() in {"ALL", "ALL SECTIONS"}:
+        sec_label = ""
+
+    for sid in stu_ids:
+        dup = TimetableNotification.query.filter_by(
+            recipient_role="student",
+            recipient_id=sid,
+            title=title,
+            message=stu_msg,
+            created_at=now_str,
+        ).first()
+        if dup:
+            continue
+        db.session.add(TimetableNotification(
+            recipient_role="student",
+            recipient_id=sid,
+            class_id=exam.class_id,
+            section_code=sec_label or None,
+            affected_date=exam.exam_date,
+            change_type=change_type,
+            title=title,
+            message=stu_msg,
+            created_at=now_str,
+        ))
+        _emit_notifications(
+            recipients=[("student", sid)],
+            category="exam_routine",
+            title=title,
+            message=stu_msg,
+            link_url="/student/routines#exam-routine",
+            class_id=exam.class_id,
+        )
+
+    cls_obj = CollegeClass.query.get(exam.class_id)
+    if cls_obj and cls_obj.faculty_id and fac_msg:
+        _emit_notifications(
+            recipients=[("faculty", cls_obj.faculty_id)],
+            category="exam_routine",
+            title=title,
+            message=fac_msg,
+            link_url=f"/faculty/classes/{exam.class_id}",
+            class_id=exam.class_id,
+        )
+
+
 @app.route("/api/admin/exam-routines", methods=["GET", "POST"])
 @role_required("admin")
 def admin_exam_routines():
     if request.method == "GET":
-        class_map = {c.id: f"{c.class_code} - {c.class_name}" for c in CollegeClass.query.all()}
+        classes = {c.id: c for c in CollegeClass.query.all()}
         rows = ExamRoutine.query.order_by(ExamRoutine.exam_date.asc(), ExamRoutine.start_time.asc()).all()
         return jsonify([
             {
                 "id": r.id,
                 "class_id": r.class_id,
-                "class_label": class_map.get(r.class_id, f"Class #{r.class_id}"),
+                "class_label": f"{classes[r.class_id].class_code} - {classes[r.class_id].class_name}" if r.class_id in classes else f"Class #{r.class_id}",
+                "department": classes[r.class_id].department or "" if r.class_id in classes else "",
+                "semester": classes[r.class_id].semester if r.class_id in classes else None,
                 "exam_name": r.exam_name,
                 "subject": r.subject,
                 "exam_date": r.exam_date,
                 "start_time": r.start_time,
                 "end_time": r.end_time,
                 "room_no": r.room_no or "",
+                "academic_year": r.academic_year or "",
+                "section": r.section or "",
+                "status": r.status or "Published",
+                "updated_at": r.updated_at or "",
             }
             for r in rows
         ])
@@ -1179,12 +1639,17 @@ def admin_exam_routines():
     start_time = (data.get("start_time") or "").strip()
     end_time = (data.get("end_time") or "").strip()
     room_no = (data.get("room_no") or "").strip() or None
+    academic_year = (data.get("academic_year") or "").strip() or None
+    raw_sec = (data.get("section") or "").strip().upper()
+    section = None if raw_sec in {"", "ALL", "ALL SECTIONS"} else raw_sec
+    status = "Draft" if (data.get("status") or "").strip().lower() == "draft" else "Published"
 
     if not class_id or not exam_name or not subject or not exam_date or not start_time or not end_time:
         return jsonify({"error": "Class, exam name, subject, date, and times are required."}), 400
     if start_time >= end_time:
         return jsonify({"error": "End time must be after start time."}), 400
-    if not CollegeClass.query.get(class_id):
+    cls_obj = CollegeClass.query.get(class_id)
+    if not cls_obj:
         return jsonify({"error": "Selected class does not exist."}), 400
 
     if room_no:
@@ -1199,6 +1664,7 @@ def admin_exam_routines():
                 "error": f"Room '{room_no}' already has an exam on {exam_date} ({conflict.start_time} - {conflict.end_time})."
             }), 409
 
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
     exam = ExamRoutine(
         class_id=class_id,
         exam_name=exam_name,
@@ -1207,10 +1673,52 @@ def admin_exam_routines():
         start_time=start_time,
         end_time=end_time,
         room_no=room_no,
+        academic_year=academic_year,
+        section=section,
+        status=status,
+        updated_at=now_str,
     )
     db.session.add(exam)
+    db.session.flush()
+
+    if status == "Published":
+        time_rng = f"{_fmt_time_12h(start_time)} – {_fmt_time_12h(end_time)}"
+        sec_part = f" ({section})" if section else ""
+        room_part = f", Room {room_no}" if room_no else ""
+        _notify_exam_change(
+            exam=exam,
+            title=f"Exam Scheduled — {exam_name}",
+            stu_msg=f"{subject}{sec_part} ({exam_name}) has been scheduled on {exam_date} ({time_rng}{room_part}).",
+            fac_msg=f"{subject}{sec_part} ({exam_name}) has been scheduled on {exam_date} ({time_rng}{room_part}).",
+            change_type="exam_published",
+        )
     db.session.commit()
-    return jsonify({"message": "Exam routine entry created.", "id": exam.id}), 201
+    return jsonify({"message": "Exam schedule created successfully.", "id": exam.id}), 201
+
+
+@app.route("/api/admin/exam-routines/<int:exam_id>/publish", methods=["POST"])
+@role_required("admin")
+def admin_exam_routine_publish(exam_id):
+    exam = ExamRoutine.query.get(exam_id)
+    if not exam:
+        return jsonify({"error": "Exam schedule entry not found."}), 404
+    if exam.status == "Published":
+        return jsonify({"message": "Exam schedule is already published."})
+
+    exam.status = "Published"
+    exam.updated_at = datetime.now().strftime("%Y-%m-%d %H:%M")
+    time_rng = f"{_fmt_time_12h(exam.start_time)} – {_fmt_time_12h(exam.end_time)}"
+    sec_part = f" ({exam.section})" if exam.section else ""
+    room_part = f", Room {exam.room_no}" if exam.room_no else ""
+    _notify_exam_change(
+        exam=exam,
+        title=f"Exam Scheduled — {exam.exam_name}",
+        stu_msg=f"{exam.subject}{sec_part} ({exam.exam_name}) has been published for {exam.exam_date} ({time_rng}{room_part}).",
+        fac_msg=f"{exam.subject}{sec_part} ({exam.exam_name}) has been published for {exam.exam_date} ({time_rng}{room_part}).",
+        change_type="exam_published",
+    )
+    db.session.commit()
+    return jsonify({"message": "Exam schedule published and students notified."})
 
 
 @app.route("/api/admin/exam-routines/<int:exam_id>", methods=["PUT", "DELETE"])
@@ -1221,9 +1729,19 @@ def admin_exam_routine_item(exam_id):
         return jsonify({"error": "Exam routine entry not found."}), 404
 
     if request.method == "DELETE":
+        was_pub = (exam.status or "Published") == "Published"
+        if was_pub:
+            time_rng = f"{_fmt_time_12h(exam.start_time)} – {_fmt_time_12h(exam.end_time)}"
+            _notify_exam_change(
+                exam=exam,
+                title=f"Exam Schedule Updated — {exam.exam_name}",
+                stu_msg=f"The {exam.exam_name} for {exam.subject} scheduled on {exam.exam_date} ({time_rng}) has been removed.",
+                fac_msg=f"The {exam.exam_name} for {exam.subject} on {exam.exam_date} has been removed.",
+                change_type="exam_update",
+            )
         db.session.delete(exam)
         db.session.commit()
-        return jsonify({"message": "Exam routine entry deleted."})
+        return jsonify({"message": "Exam schedule entry deleted."})
 
     data = request.get_json(silent=True) or {}
     class_id = _parse_int(data.get("class_id"))
@@ -1232,13 +1750,16 @@ def admin_exam_routine_item(exam_id):
     exam_date = (data.get("exam_date") or "").strip()
     start_time = (data.get("start_time") or "").strip()
     end_time = (data.get("end_time") or "").strip()
+    room_no = (data.get("room_no") or "").strip() or None
+    academic_year = (data.get("academic_year") or "").strip() or None
+    raw_sec = (data.get("section") or "").strip().upper()
+    section = None if raw_sec in {"", "ALL", "ALL SECTIONS"} else raw_sec
 
     if not class_id or not exam_name or not subject or not exam_date or not start_time or not end_time:
         return jsonify({"error": "All required fields must be filled."}), 400
     if start_time >= end_time:
         return jsonify({"error": "End time must be after start time."}), 400
 
-    room_no = (data.get("room_no") or "").strip() or None
     if room_no:
         conflict = ExamRoutine.query.filter(
             ExamRoutine.id != exam_id,
@@ -1252,6 +1773,27 @@ def admin_exam_routine_item(exam_id):
                 "error": f"Room '{room_no}' already has an exam on {exam_date} ({conflict.start_time} - {conflict.end_time})."
             }), 409
 
+    # Capture previous values to compute exact change diff
+    old_class_id = exam.class_id
+    old_name = exam.exam_name or ""
+    old_subj = exam.subject or ""
+    old_date = exam.exam_date or ""
+    old_start = exam.start_time or ""
+    old_end = exam.end_time or ""
+    old_room = exam.room_no or ""
+    old_ay = exam.academic_year or ""
+    old_sec = exam.section or ""
+
+    date_changed = exam_date != old_date
+    time_changed = (start_time != old_start) or (end_time != old_end)
+    room_changed = (room_no or "") != old_room
+    subj_changed = subject != old_subj
+    name_changed = exam_name != old_name
+    other_changed = (class_id != old_class_id) or ((academic_year or "") != old_ay) or ((section or "") != old_sec)
+
+    if not any([date_changed, time_changed, room_changed, subj_changed, name_changed, other_changed]):
+        return jsonify({"message": "No changes to save."})
+
     exam.class_id = class_id
     exam.exam_name = exam_name
     exam.subject = subject
@@ -1259,8 +1801,49 @@ def admin_exam_routine_item(exam_id):
     exam.start_time = start_time
     exam.end_time = end_time
     exam.room_no = room_no
+    exam.academic_year = academic_year
+    exam.section = section
+    exam.updated_at = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    if (exam.status or "Published") == "Published":
+        old_time_rng = f"{_fmt_time_12h(old_start)} – {_fmt_time_12h(old_end)}"
+        new_time_rng = f"{_fmt_time_12h(start_time)} – {_fmt_time_12h(end_time)}"
+        main_changes = sum(1 for f in [date_changed, time_changed, room_changed, subj_changed] if f)
+
+        if main_changes == 1:
+            if date_changed:
+                msg = f"The {exam_name} for {subject} has been rescheduled from {old_date} to {exam_date}."
+            elif time_changed:
+                msg = f"The timing for {exam_name} ({subject}) on {exam_date} has been changed from {old_time_rng} to {new_time_rng}."
+            elif room_changed:
+                msg = f"The room for {exam_name} ({subject}) on {exam_date} has been changed from {old_room or 'TBA'} to {room_no or 'TBA'}."
+            else:
+                msg = f"The subject for {exam_name} on {exam_date} ({new_time_rng}) has been changed from {old_subj} to {subject}."
+        else:
+            parts = []
+            if date_changed:
+                parts.append(f"date changed from {old_date} to {exam_date}")
+            if time_changed:
+                parts.append(f"time changed from {old_time_rng} to {new_time_rng}")
+            if room_changed:
+                parts.append(f"room changed to {room_no or 'TBA'}")
+            if subj_changed:
+                parts.append(f"subject changed from {old_subj} to {subject}")
+            if name_changed:
+                parts.append(f"exam renamed to {exam_name}")
+            detail = "; ".join(parts) if parts else f"updated for {exam_date} ({new_time_rng})"
+            msg = f"Your {exam_name} ({subject}) schedule has been updated: {detail}."
+
+        _notify_exam_change(
+            exam=exam,
+            title=f"Exam Schedule Updated — {exam_name}",
+            stu_msg=msg,
+            fac_msg=msg,
+            change_type="exam_update",
+        )
+
     db.session.commit()
-    return jsonify({"message": "Exam routine entry updated."})
+    return jsonify({"message": "Exam schedule changes saved."})
 
 
 @app.route("/api/admin/exam-marks", methods=["GET"])
@@ -1298,116 +1881,70 @@ def admin_exam_marks():
 
 # --- ATTENDANCE DATA & MANAGEMENT ---
 
-@app.route("/api/admin/attendance", methods=["GET", "POST"])
+@app.route("/api/admin/attendance", methods=["GET"])
 @role_required("admin")
 def admin_attendance():
-    if request.method == "GET":
-        class_id = _parse_int(request.args.get("class_id"))
-        date_filter = (request.args.get("date") or "").strip()
+    class_id = _parse_int(request.args.get("class_id"))
+    date_filter = (request.args.get("date") or "").strip()
 
-        query = Attendance.query
-        if class_id is not None:
-            query = query.filter_by(class_id=class_id)
-        if date_filter:
-            query = query.filter_by(date=date_filter)
+    query = Attendance.query
+    if class_id is not None:
+        query = query.filter_by(class_id=class_id)
+    if date_filter:
+        query = query.filter_by(date=date_filter)
 
-        records = query.order_by(Attendance.date.desc(), Attendance.id.desc()).all()
-        class_map = {c.id: f"{c.class_code} - {c.class_name}" for c in CollegeClass.query.all()}
-        student_map = {s.id: s.name for s in Student.query.all()}
+    records = query.order_by(Attendance.date.desc(), Attendance.id.desc()).all()
+    class_map = {c.id: f"{c.class_code} - {c.class_name}" for c in CollegeClass.query.all()}
+    student_map = {s.id: s.name for s in Student.query.all()}
 
-        total = len(records)
-        present = sum(1 for r in records if r.status == "Present")
-        absent = sum(1 for r in records if r.status == "Absent")
-        late = sum(1 for r in records if r.status == "Late")
-        percentage = round((present / total) * 100, 1) if total else 0.0
+    total = len(records)
+    present = sum(1 for r in records if r.status == "Present")
+    absent = sum(1 for r in records if r.status == "Absent")
+    percentage = round((present / total) * 100, 1) if total else 0.0
 
-        # Per-student attendance summary
-        student_stats = {}
-        for r in records:
-            st = student_stats.setdefault(r.student_id, {
+    # Per-student attendance summary
+    student_stats = {}
+    for r in records:
+        st = student_stats.setdefault(r.student_id, {
+            "student_id": r.student_id,
+            "student_name": student_map.get(r.student_id, f"Student #{r.student_id}"),
+            "total": 0,
+            "present": 0,
+            "absent": 0,
+        })
+        st["total"] += 1
+        if r.status == "Present":
+            st["present"] += 1
+        elif r.status == "Absent":
+            st["absent"] += 1
+
+    summary_list = []
+    for st in student_stats.values():
+        st["percentage"] = round((st["present"] / st["total"]) * 100, 1) if st["total"] else 0.0
+        summary_list.append(st)
+
+    return jsonify({
+        "stats": {
+            "total": total,
+            "present": present,
+            "absent": absent,
+            "percentage": percentage,
+        },
+        "student_summary": summary_list,
+        "records": [
+            {
+                "id": r.id,
+                "class_id": r.class_id,
+                "class_label": class_map.get(r.class_id, f"Class #{r.class_id}"),
                 "student_id": r.student_id,
                 "student_name": student_map.get(r.student_id, f"Student #{r.student_id}"),
-                "total": 0,
-                "present": 0,
-                "absent": 0,
-                "late": 0,
-            })
-            st["total"] += 1
-            if r.status == "Present":
-                st["present"] += 1
-            elif r.status == "Absent":
-                st["absent"] += 1
-            elif r.status == "Late":
-                st["late"] += 1
-
-        summary_list = []
-        for st in student_stats.values():
-            st["percentage"] = round((st["present"] / st["total"]) * 100, 1) if st["total"] else 0.0
-            summary_list.append(st)
-
-        return jsonify({
-            "stats": {
-                "total": total,
-                "present": present,
-                "absent": absent,
-                "late": late,
-                "percentage": percentage,
-            },
-            "student_summary": summary_list,
-            "records": [
-                {
-                    "id": r.id,
-                    "class_id": r.class_id,
-                    "class_label": class_map.get(r.class_id, f"Class #{r.class_id}"),
-                    "student_id": r.student_id,
-                    "student_name": student_map.get(r.student_id, f"Student #{r.student_id}"),
-                    "date": r.date,
-                    "status": r.status,
-                    "marked_by": r.marked_by or "Admin",
-                }
-                for r in records
-            ],
-        })
-
-    # Bulk save/update attendance for a class & date
-    data = request.get_json(silent=True) or {}
-    class_id = _parse_int(data.get("class_id"))
-    att_date = (data.get("date") or "").strip()
-    entries = data.get("entries", [])
-
-    if not class_id or not att_date or not entries:
-        return jsonify({"error": "Class, date, and at least one student attendance entry are required."}), 400
-    if not CollegeClass.query.get(class_id):
-        return jsonify({"error": "Selected class does not exist."}), 400
-
-    valid_statuses = {"Present", "Absent", "Late"}
-    marker = f"Admin ({session.get('username', 'Admin')})"
-
-    saved = 0
-    for item in entries:
-        student_id = _parse_int(item.get("student_id"))
-        status = (item.get("status") or "").strip()
-        if not student_id or status not in valid_statuses:
-            continue
-
-        existing = Attendance.query.filter_by(
-            class_id=class_id, student_id=student_id, date=att_date
-        ).first()
-        if existing:
-            existing.status = status
-            existing.marked_by = marker
-        else:
-            db.session.add(Attendance(
-                class_id=class_id,
-                student_id=student_id,
-                date=att_date,
-                status=status,
-                marked_by=marker,
-            ))
-        saved += 1
-
-    db.session.commit()
-    return jsonify({"message": f"Saved attendance for {saved} student(s)."})
+                "date": r.date,
+                "status": r.status,
+                "marked_by": r.marked_by or "Admin",
+            }
+            for r in records
+        ],
+    })
 
 
 @app.route("/api/admin/attendance/<int:record_id>", methods=["DELETE"])
@@ -1427,7 +1964,10 @@ def admin_attendance_delete(record_id):
 @role_required("admin")
 def admin_notices():
     if request.method == "GET":
-        rows = Notice.query.order_by(Notice.id.desc()).all()
+        rows = Notice.query.filter(
+            Notice.faculty_id.is_(None),
+            Notice.class_id.is_(None),
+        ).order_by(Notice.id.desc()).all()
         return jsonify([
             {
                 "id": n.id,
@@ -1455,6 +1995,26 @@ def admin_notices():
         posted_by=f"Admin ({session.get('username', 'Admin')})",
     )
     db.session.add(notice)
+    preview = content if len(content) <= 140 else f"{content[:137]}..."
+    aud = target_audience.lower()
+    if aud in {"all", "students"}:
+        all_stu_ids = [s.id for s in Student.query.with_entities(Student.id).all()]
+        _emit_notifications(
+            recipients=[("student", sid) for sid in all_stu_ids],
+            category="notice",
+            title=f"New Admin Notice: {title}",
+            message=preview,
+            link_url="/student/notices",
+        )
+    if aud in {"all", "faculty"}:
+        all_fac_ids = [f.id for f in Faculty.query.with_entities(Faculty.id).all()]
+        _emit_notifications(
+            recipients=[("faculty", fid) for fid in all_fac_ids],
+            category="notice",
+            title=f"New Admin Notice: {title}",
+            message=preview,
+            link_url="/faculty/admin-notices",
+        )
     db.session.commit()
     return jsonify({"message": "Notice published successfully.", "id": notice.id}), 201
 
@@ -1462,7 +2022,11 @@ def admin_notices():
 @app.route("/api/admin/notices/<int:notice_id>", methods=["PUT", "DELETE"])
 @role_required("admin")
 def admin_notice_item(notice_id):
-    notice = Notice.query.get(notice_id)
+    notice = Notice.query.filter(
+        Notice.id == notice_id,
+        Notice.faculty_id.is_(None),
+        Notice.class_id.is_(None),
+    ).first()
     if not notice:
         return jsonify({"error": "Notice not found."}), 404
 
@@ -1617,6 +2181,17 @@ def faculty_admin_notices_page():
     )
 
 
+@app.route("/faculty/timetable")
+@role_required("faculty")
+def faculty_timetable_page():
+    assigned_classes = _get_faculty_classes(session["user_id"])
+    return render_template(
+        "faculty_timetable.html",
+        username=session.get("username", "Faculty"),
+        assigned_classes=assigned_classes,
+    )
+
+
 @app.route("/api/faculty/overview", methods=["GET"])
 @role_required("faculty")
 def faculty_overview():
@@ -1629,10 +2204,7 @@ def faculty_overview():
         for en in ClassStudent.query.filter(ClassStudent.class_id.in_(class_ids)).all():
             enrolled_student_ids.add(en.student_id)
 
-    admin_notices = Notice.query.filter(
-        Notice.faculty_id.is_(None),
-        Notice.target_audience.in_(["All", "Faculty"])
-    ).order_by(Notice.id.desc()).limit(5).all()
+    merged_fac_notices = _serialize_admin_notices_for_faculty(faculty_id)
 
     faculty_assignments_ids = [
         a.id for a in Assignment.query.filter(
@@ -1656,22 +2228,9 @@ def faculty_overview():
             "submissions": submissions_count,
             "notes": StudyNote.query.filter_by(faculty_id=faculty_id).count(),
             "exam_marks": ExamMark.query.filter_by(faculty_id=faculty_id).count(),
-            "admin_notices": Notice.query.filter(
-                Notice.faculty_id.is_(None),
-                Notice.target_audience.in_(["All", "Faculty"])
-            ).count(),
+            "admin_notices": len(merged_fac_notices),
         },
-        "recent_admin_notices": [
-            {
-                "id": n.id,
-                "title": n.title,
-                "content": n.content,
-                "target_audience": n.target_audience,
-                "posted_by": n.posted_by or "Admin",
-                "created_at": n.created_at,
-            }
-            for n in admin_notices
-        ],
+        "recent_admin_notices": merged_fac_notices[:3],
     })
 
 
@@ -1722,7 +2281,7 @@ def faculty_attendance():
     if request.method == "GET":
         if not assigned_ids:
             return jsonify({
-                "stats": {"total": 0, "present": 0, "absent": 0, "late": 0, "percentage": 0.0},
+                "stats": {"total": 0, "present": 0, "absent": 0, "percentage": 0.0},
                 "student_summary": [],
                 "records": [],
             })
@@ -1745,7 +2304,6 @@ def faculty_attendance():
         total = len(records)
         present = sum(1 for r in records if r.status == "Present")
         absent = sum(1 for r in records if r.status == "Absent")
-        late = sum(1 for r in records if r.status == "Late")
         percentage = round((present / total) * 100, 1) if total else 0.0
 
         summary = {}
@@ -1756,15 +2314,12 @@ def faculty_attendance():
                 "total": 0,
                 "present": 0,
                 "absent": 0,
-                "late": 0,
             })
             st["total"] += 1
             if r.status == "Present":
                 st["present"] += 1
             elif r.status == "Absent":
                 st["absent"] += 1
-            elif r.status == "Late":
-                st["late"] += 1
 
         summary_list = []
         for st in summary.values():
@@ -1776,7 +2331,6 @@ def faculty_attendance():
                 "total": total,
                 "present": present,
                 "absent": absent,
-                "late": late,
                 "percentage": percentage,
             },
             "student_summary": summary_list,
@@ -1806,7 +2360,7 @@ def faculty_attendance():
         return jsonify({"error": "You can only take attendance for classes assigned to you."}), 403
 
     enrolled_ids = {en.student_id for en in ClassStudent.query.filter_by(class_id=class_id).all()}
-    valid_statuses = {"Present", "Absent", "Late"}
+    valid_statuses = {"Present", "Absent"}
     marker = f"Faculty ({session.get('username', 'Faculty')})"
 
     saved = 0
@@ -1904,6 +2458,15 @@ def faculty_assignments():
         file_name=file_name,
     )
     db.session.add(assignment)
+    due_note = f" Due: {due_date}." if due_date else ""
+    _emit_notifications(
+        recipients=[("student", sid) for sid in _enrolled_student_ids(class_id)],
+        category="assignment",
+        title=f"New Assignment — {assigned_map[class_id]}",
+        message=f"'{title}' has been posted.{due_note}",
+        link_url=f"/student/classes/{class_id}#assignments",
+        class_id=class_id,
+    )
     db.session.commit()
     return jsonify({"message": "Assignment published successfully.", "id": assignment.id}), 201
 
@@ -2114,6 +2677,14 @@ def faculty_notes():
         file_name=file_name,
     )
     db.session.add(note)
+    _emit_notifications(
+        recipients=[("student", sid) for sid in _enrolled_student_ids(class_id)],
+        category="note",
+        title=f"New Study Material — {assigned_map[class_id]}",
+        message=f"'{title}' ({file_name}) has been uploaded for your class.",
+        link_url=f"/student/classes/{class_id}#notes",
+        class_id=class_id,
+    )
     db.session.commit()
     return jsonify({"message": "Study note uploaded successfully.", "id": note.id}), 201
 
@@ -2131,20 +2702,188 @@ def faculty_note_delete(note_id):
     return jsonify({"message": "Study note deleted successfully."})
 
 
+# --- FACULTY CLASS EXAMS (CREATE ONCE, ENTER MARKS PER STUDENT) ---
+
+def _ensure_class_exams_backfilled(class_id, faculty_id):
+    """Ensure any legacy ExamMark rows for this class have a corresponding ClassExam entry."""
+    existing = {
+        e.exam_name.strip().lower(): e
+        for e in ClassExam.query.filter_by(class_id=class_id).all()
+    }
+    marks = ExamMark.query.filter_by(class_id=class_id, faculty_id=faculty_id).order_by(ExamMark.id.asc()).all()
+    created_any = False
+    for m in marks:
+        key = (m.exam_name or "").strip().lower()
+        if key and key not in existing:
+            ex = ClassExam(
+                class_id=class_id,
+                faculty_id=faculty_id,
+                exam_name=m.exam_name.strip(),
+                max_marks=m.max_marks or 100.0,
+            )
+            db.session.add(ex)
+            existing[key] = ex
+            created_any = True
+    if created_any:
+        db.session.commit()
+
+
+@app.route("/api/faculty/exams", methods=["GET", "POST"])
+@role_required("faculty")
+def faculty_class_exams():
+    faculty_id = session["user_id"]
+    assigned_classes = {c.id: c for c in _get_faculty_classes(faculty_id)}
+
+    if request.method == "GET":
+        class_id = _parse_int(request.args.get("class_id"))
+        if class_id is not None:
+            if class_id not in assigned_classes:
+                return jsonify({"error": "You can only view exams for classes assigned to you."}), 403
+            _ensure_class_exams_backfilled(class_id, faculty_id)
+            exams = ClassExam.query.filter_by(class_id=class_id).order_by(ClassExam.id.desc()).all()
+        else:
+            for cid in assigned_classes:
+                _ensure_class_exams_backfilled(cid, faculty_id)
+            exams = ClassExam.query.filter(
+                ClassExam.class_id.in_(list(assigned_classes.keys())) if assigned_classes else False
+            ).order_by(ClassExam.id.desc()).all()
+
+        result = []
+        for ex in exams:
+            total_students = ClassStudent.query.filter_by(class_id=ex.class_id).count()
+            evaluated_count = ExamMark.query.filter(
+                ExamMark.class_id == ex.class_id,
+                db.func.lower(ExamMark.exam_name) == ex.exam_name.strip().lower(),
+            ).count()
+            cls_obj = assigned_classes.get(ex.class_id)
+            result.append({
+                "id": ex.id,
+                "class_id": ex.class_id,
+                "class_code": cls_obj.class_code if cls_obj else "",
+                "subject_name": cls_obj.class_name if cls_obj else "",
+                "exam_name": ex.exam_name,
+                "max_marks": ex.max_marks,
+                "evaluated_count": evaluated_count,
+                "total_students": total_students,
+                "created_at": ex.created_at,
+            })
+        return jsonify(result)
+
+    data = request.get_json(silent=True) or {}
+    class_id = _parse_int(data.get("class_id"))
+    exam_name = (data.get("exam_name") or "").strip()
+    max_marks = _parse_float(data.get("max_marks"))
+
+    if not class_id or not exam_name or max_marks is None:
+        return jsonify({"error": "Class, exam name, and full marks are required."}), 400
+    if class_id not in assigned_classes:
+        return jsonify({"error": "You can only create exams for classes assigned to you."}), 403
+    if max_marks <= 0:
+        return jsonify({"error": "Full marks must be greater than 0."}), 400
+
+    dup = ClassExam.query.filter(
+        ClassExam.class_id == class_id,
+        db.func.lower(ClassExam.exam_name) == exam_name.lower(),
+    ).first()
+    if dup:
+        return jsonify({"error": f"An exam named '{dup.exam_name}' already exists for this class."}), 409
+
+    ex = ClassExam(
+        class_id=class_id,
+        faculty_id=faculty_id,
+        exam_name=exam_name,
+        max_marks=max_marks,
+    )
+    db.session.add(ex)
+    db.session.commit()
+    return jsonify({
+        "message": f"Exam '{ex.exam_name}' (Full Marks: {ex.max_marks:g}) created successfully.",
+        "id": ex.id,
+        "exam": {
+            "id": ex.id,
+            "class_id": ex.class_id,
+            "exam_name": ex.exam_name,
+            "max_marks": ex.max_marks,
+            "evaluated_count": 0,
+            "total_students": ClassStudent.query.filter_by(class_id=ex.class_id).count(),
+            "created_at": ex.created_at,
+        },
+    }), 201
+
+
+@app.route("/api/faculty/exams/<int:exam_id>", methods=["PUT", "DELETE"])
+@role_required("faculty")
+def faculty_class_exam_item(exam_id):
+    faculty_id = session["user_id"]
+    assigned_ids = {c.id for c in _get_faculty_classes(faculty_id)}
+    ex = ClassExam.query.get(exam_id)
+    if not ex or ex.class_id not in assigned_ids:
+        return jsonify({"error": "Exam not found."}), 404
+
+    if request.method == "DELETE":
+        old_marks = ExamMark.query.filter(
+            ExamMark.class_id == ex.class_id,
+            db.func.lower(ExamMark.exam_name) == ex.exam_name.strip().lower(),
+        ).all()
+        for m in old_marks:
+            _remove_uploaded_file(m.copy_file_path)
+            db.session.delete(m)
+        db.session.delete(ex)
+        db.session.commit()
+        return jsonify({"message": f"Exam '{ex.exam_name}' and its recorded marks were deleted."})
+
+    data = request.get_json(silent=True) or {}
+    new_name = (data.get("exam_name") or "").strip()
+    new_max = _parse_float(data.get("max_marks"))
+    if not new_name or new_max is None or new_max <= 0:
+        return jsonify({"error": "Valid exam name and full marks (> 0) are required."}), 400
+
+    dup = ClassExam.query.filter(
+        ClassExam.class_id == ex.class_id,
+        db.func.lower(ClassExam.exam_name) == new_name.lower(),
+        ClassExam.id != ex.id,
+    ).first()
+    if dup:
+        return jsonify({"error": f"Another exam named '{dup.exam_name}' already exists for this class."}), 409
+
+    linked_marks = ExamMark.query.filter(
+        ExamMark.class_id == ex.class_id,
+        db.func.lower(ExamMark.exam_name) == ex.exam_name.strip().lower(),
+    ).all()
+    if any(m.marks_obtained > new_max for m in linked_marks):
+        return jsonify({"error": f"Cannot lower full marks to {new_max:g} because one or more students already have higher marks recorded."}), 400
+
+    for m in linked_marks:
+        m.exam_name = new_name
+        m.max_marks = new_max
+    ex.exam_name = new_name
+    ex.max_marks = new_max
+    db.session.commit()
+    return jsonify({"message": f"Exam '{ex.exam_name}' updated successfully."})
+
+
 # --- FACULTY EXAM MARKS & EXAM COPIES ---
 
 @app.route("/api/faculty/exam-marks", methods=["GET", "POST"])
 @role_required("faculty")
 def faculty_exam_marks():
     faculty_id = session["user_id"]
-    assigned_map = {c.id: f"{c.class_code} - {c.class_name}" for c in _get_faculty_classes(faculty_id)}
+    assigned_objs = {c.id: c for c in _get_faculty_classes(faculty_id)}
+    assigned_map = {cid: f"{c.class_code} - {c.class_name}" for cid, c in assigned_objs.items()}
 
     if request.method == "GET":
         rows = ExamMark.query.filter_by(faculty_id=faculty_id).order_by(ExamMark.id.desc()).all()
         student_map = {s.id: s.name for s in Student.query.all()}
+        exam_lookup = {
+            (ex.class_id, ex.exam_name.strip().lower()): ex.id
+            for ex in ClassExam.query.filter(
+                ClassExam.class_id.in_(list(assigned_objs.keys())) if assigned_objs else False
+            ).all()
+        }
         return jsonify([
             {
                 "id": m.id,
+                "exam_id": exam_lookup.get((m.class_id, (m.exam_name or "").strip().lower())),
                 "class_id": m.class_id,
                 "class_label": assigned_map.get(m.class_id, f"Class #{m.class_id}"),
                 "student_id": m.student_id,
@@ -2163,21 +2902,52 @@ def faculty_exam_marks():
         ])
 
     class_id = _parse_int(request.form.get("class_id"))
+    exam_id = _parse_int(request.form.get("exam_id"))
     student_id = _parse_int(request.form.get("student_id"))
-    exam_name = (request.form.get("exam_name") or "").strip()
-    subject = (request.form.get("subject") or "").strip()
     marks_obtained = _parse_float(request.form.get("marks_obtained"))
-    max_marks = _parse_float(request.form.get("max_marks"))
     remarks = (request.form.get("remarks") or "").strip() or None
 
-    if not class_id or not student_id or not exam_name or not subject or marks_obtained is None or max_marks is None:
-        return jsonify({"error": "Class, student, exam name, subject, marks obtained, and max marks are required."}), 400
-    if class_id not in assigned_map:
+    if not class_id or class_id not in assigned_objs:
         return jsonify({"error": "You can only enter marks for classes assigned to you."}), 403
+
+    cls_obj = assigned_objs[class_id]
+    # Resolve exam_name and max_marks from created ClassExam (preferred) or form fallback
+    if exam_id:
+        ex = ClassExam.query.filter_by(id=exam_id, class_id=class_id).first()
+        if not ex:
+            return jsonify({"error": "Selected exam not found for this class. Please create an exam first."}), 404
+        exam_name = ex.exam_name
+        max_marks = ex.max_marks
+    else:
+        exam_name = (request.form.get("exam_name") or "").strip()
+        max_marks = _parse_float(request.form.get("max_marks"))
+
+    # Automatically identify subject from the assigned class/subject context
+    subject = (request.form.get("subject") or "").strip() or cls_obj.class_name or cls_obj.class_code
+
+    if not student_id or not exam_name or marks_obtained is None or max_marks is None:
+        return jsonify({"error": "Exam, student, and marks obtained are required."}), 400
     if max_marks <= 0 or marks_obtained < 0 or marks_obtained > max_marks:
-        return jsonify({"error": "Marks obtained must be between 0 and max marks."}), 400
+        return jsonify({"error": f"Marks obtained must be between 0 and full marks ({max_marks:g})."}), 400
     if not ClassStudent.query.filter_by(class_id=class_id, student_id=student_id).first():
         return jsonify({"error": "Selected student is not enrolled in this class."}), 400
+
+    # Ensure exam record exists in ClassExam (if created via legacy form fields)
+    if not exam_id:
+        ex_rec = ClassExam.query.filter(
+            ClassExam.class_id == class_id,
+            db.func.lower(ClassExam.exam_name) == exam_name.lower(),
+        ).first()
+        if not ex_rec:
+            db.session.add(ClassExam(class_id=class_id, faculty_id=faculty_id, exam_name=exam_name, max_marks=max_marks))
+
+    existing_mark = ExamMark.query.filter(
+        ExamMark.class_id == class_id,
+        ExamMark.student_id == student_id,
+        db.func.lower(ExamMark.exam_name) == exam_name.lower(),
+    ).first()
+    if existing_mark:
+        return jsonify({"error": f"Marks for this student in '{exam_name}' are already recorded. Use Edit to update them."}), 409
 
     try:
         copy_path, copy_name = _save_uploaded_file(request.files.get("exam_copy"), "exam_copies")
@@ -2197,6 +2967,15 @@ def faculty_exam_marks():
         copy_file_name=copy_name,
     )
     db.session.add(mark)
+    copy_note = " Checked copy uploaded." if copy_name else ""
+    _emit_notifications(
+        recipients=[("student", student_id)],
+        category="exam_mark",
+        title=f"Exam Marks Published — {exam_name}",
+        message=f"Your marks for {subject} ({exam_name}): {marks_obtained:g} / {max_marks:g}.{copy_note}",
+        link_url=f"/student/classes/{class_id}#marks",
+        class_id=class_id,
+    )
     db.session.commit()
     return jsonify({"message": "Exam mark saved successfully.", "id": mark.id}), 201
 
@@ -2215,15 +2994,27 @@ def faculty_exam_mark_item(mark_id):
         db.session.commit()
         return jsonify({"message": "Exam mark entry deleted."})
 
-    exam_name = (request.form.get("exam_name") or "").strip()
-    subject = (request.form.get("subject") or "").strip()
-    marks_obtained = _parse_float(request.form.get("marks_obtained"))
-    max_marks = _parse_float(request.form.get("max_marks"))
+    exam_id = _parse_int(request.form.get("exam_id"))
+    if exam_id:
+        ex = ClassExam.query.filter_by(id=exam_id, class_id=mark.class_id).first()
+        if not ex:
+            return jsonify({"error": "Selected exam not found for this class."}), 404
+        exam_name = ex.exam_name
+        max_marks = ex.max_marks
+    else:
+        exam_name = (request.form.get("exam_name") or mark.exam_name).strip()
+        max_marks = _parse_float(request.form.get("max_marks"))
+        if max_marks is None:
+            max_marks = mark.max_marks
 
-    if not exam_name or not subject or marks_obtained is None or max_marks is None:
-        return jsonify({"error": "Exam name, subject, marks obtained, and max marks are required."}), 400
+    cls_obj = CollegeClass.query.get(mark.class_id)
+    subject = (request.form.get("subject") or "").strip() or mark.subject or (cls_obj.class_name if cls_obj else "")
+    marks_obtained = _parse_float(request.form.get("marks_obtained"))
+
+    if not exam_name or marks_obtained is None or max_marks is None:
+        return jsonify({"error": "Exam and marks obtained are required."}), 400
     if max_marks <= 0 or marks_obtained < 0 or marks_obtained > max_marks:
-        return jsonify({"error": "Marks obtained must be between 0 and max marks."}), 400
+        return jsonify({"error": f"Marks obtained must be between 0 and full marks ({max_marks:g})."}), 400
 
     uploaded_copy = request.files.get("exam_copy")
     if uploaded_copy and uploaded_copy.filename:
@@ -2286,6 +3077,15 @@ def faculty_class_notices():
         posted_by=f"Faculty ({session.get('username', 'Faculty')})",
     )
     db.session.add(notice)
+    preview = content if len(content) <= 140 else f"{content[:137]}..."
+    _emit_notifications(
+        recipients=[("student", sid) for sid in _enrolled_student_ids(class_id)],
+        category="notice",
+        title=f"Class Notice ({assigned_map[class_id]}): {title}",
+        message=preview,
+        link_url=f"/student/classes/{class_id}#notices",
+        class_id=class_id,
+    )
     db.session.commit()
     return jsonify({"message": "Class notice published successfully.", "id": notice.id}), 201
 
@@ -2322,15 +3122,13 @@ def faculty_class_notice_item(notice_id):
     return jsonify({"message": "Class notice updated."})
 
 
-@app.route("/api/faculty/admin-notices", methods=["GET"])
-@role_required("faculty")
-def faculty_admin_notices():
+def _serialize_admin_notices_for_faculty(faculty_id=None):
     rows = Notice.query.filter(
         Notice.faculty_id.is_(None),
         Notice.target_audience.in_(["All", "Faculty"])
     ).order_by(Notice.id.desc()).all()
 
-    return jsonify([
+    items = [
         {
             "id": n.id,
             "title": n.title,
@@ -2338,9 +3136,59 @@ def faculty_admin_notices():
             "target_audience": n.target_audience,
             "posted_by": n.posted_by or "Admin",
             "created_at": n.created_at,
+            "is_timetable": False,
+            "is_exam_schedule": False,
+            "timetable_url": "",
+            "affected_date": "",
+            "is_read": True,
         }
         for n in rows
-    ])
+    ]
+
+    if faculty_id is not None:
+        tt_notifs = TimetableNotification.query.filter_by(
+            recipient_role="faculty",
+            recipient_id=faculty_id,
+        ).order_by(TimetableNotification.id.desc()).limit(30).all()
+
+        for t in tt_notifs:
+            eff_date = (t.affected_date or "").strip()
+            is_exam_notif = t.change_type in {"exam_published", "exam_update"}
+            if is_exam_notif:
+                tt_url = "/faculty/timetable#exam-schedule"
+                aud_label = f"Exam Schedule ({t.section_code})" if t.section_code else "Exam Schedule"
+            else:
+                tt_url = f"/faculty/timetable?date={eff_date}" if _is_iso_date(eff_date) else "/faculty/timetable"
+                aud_label = f"Timetable ({t.section_code})" if t.section_code else "Timetable"
+            items.append({
+                "id": f"tt-{t.id}",
+                "notif_id": t.id,
+                "title": t.title,
+                "content": t.message,
+                "target_audience": aud_label,
+                "posted_by": "Administration",
+                "created_at": t.created_at,
+                "is_timetable": True,
+                "is_exam_schedule": is_exam_notif,
+                "timetable_url": tt_url,
+                "affected_date": eff_date,
+                "is_read": t.is_read,
+            })
+
+    items.sort(
+        key=lambda x: (
+            x.get("created_at") or "",
+            x.get("notif_id") if x.get("notif_id") is not None else (x.get("id") if isinstance(x.get("id"), int) else 0),
+        ),
+        reverse=True,
+    )
+    return items
+
+
+@app.route("/api/faculty/admin-notices", methods=["GET"])
+@role_required("faculty")
+def faculty_admin_notices():
+    return jsonify(_serialize_admin_notices_for_faculty(session["user_id"]))
 
 
 # ==============================
@@ -2432,10 +3280,7 @@ def student_overview():
     notes_count = StudyNote.query.filter(StudyNote.class_id.in_(class_ids)).count() if class_ids else 0
     marks_count = ExamMark.query.filter_by(student_id=student_id).count()
 
-    admin_notices = Notice.query.filter(
-        Notice.faculty_id.is_(None),
-        Notice.target_audience.in_(["All", "Students"])
-    ).order_by(Notice.id.desc()).all()
+    merged_admin_notices = _serialize_admin_notices_for_student(student_id)
 
     return jsonify({
         "profile": {
@@ -2443,8 +3288,10 @@ def student_overview():
             "name": student.name,
             "email": student.email,
             "department": student.department or "",
+            "academic_year": student.academic_year or "",
             "year": student.year,
             "semester": student.semester,
+            "section": student.section or "",
             "phoneno": "" if student.phoneno is None else str(student.phoneno),
         } if student else {},
         "counts": {
@@ -2454,7 +3301,7 @@ def student_overview():
             "submitted_assignments": submitted_count,
             "notes": notes_count,
             "exam_marks": marks_count,
-            "notices": len(admin_notices),
+            "notices": len(merged_admin_notices),
         },
         "classes": [
             {
@@ -2468,118 +3315,75 @@ def student_overview():
             }
             for c in enrolled_classes
         ],
-        "recent_notices": [
-            {
-                "id": n.id,
-                "title": n.title,
-                "content": n.content,
-                "source": "Admin",
-                "target_audience": n.target_audience,
-                "posted_by": n.posted_by or "Admin",
-                "created_at": n.created_at,
-            }
-            for n in admin_notices[:5]
-        ],
+        "recent_notices": merged_admin_notices[:3],
     })
 
 
-# --- STUDENT ATTENDANCE (VIEW & SELF CHECK-IN) ---
+# --- STUDENT ATTENDANCE (VIEW ONLY) ---
 
-@app.route("/api/student/attendance", methods=["GET", "POST"])
+@app.route("/api/student/attendance", methods=["GET"])
 @role_required("student")
 def student_attendance():
     student_id = session["user_id"]
     enrolled_classes = _get_student_classes(student_id)
     class_map = {c.id: f"{c.class_code} - {c.class_name}" for c in enrolled_classes}
 
-    if request.method == "GET":
-        class_id = _parse_int(request.args.get("class_id"))
-        date_filter = (request.args.get("date") or "").strip()
+    class_id = _parse_int(request.args.get("class_id"))
+    date_filter = (request.args.get("date") or "").strip()
 
-        query = Attendance.query.filter_by(student_id=student_id)
-        if class_id is not None:
-            query = query.filter_by(class_id=class_id)
-        if date_filter:
-            query = query.filter_by(date=date_filter)
+    query = Attendance.query.filter_by(student_id=student_id)
+    if class_id is not None:
+        query = query.filter_by(class_id=class_id)
+    if date_filter:
+        query = query.filter_by(date=date_filter)
 
-        records = query.order_by(Attendance.date.desc(), Attendance.id.desc()).all()
-        total = len(records)
-        present = sum(1 for r in records if r.status == "Present")
-        absent = sum(1 for r in records if r.status == "Absent")
-        late = sum(1 for r in records if r.status == "Late")
-        percentage = round((present / total) * 100, 1) if total else 0.0
+    records = query.order_by(Attendance.date.desc(), Attendance.id.desc()).all()
+    total = len(records)
+    present = sum(1 for r in records if r.status == "Present")
+    absent = sum(1 for r in records if r.status == "Absent")
+    percentage = round((present / total) * 100, 1) if total else 0.0
 
-        # Class-wise summary
-        by_class = {}
-        for r in records:
-            entry = by_class.setdefault(r.class_id, {
+    # Class-wise summary
+    by_class = {}
+    for r in records:
+        entry = by_class.setdefault(r.class_id, {
+            "class_id": r.class_id,
+            "class_label": class_map.get(r.class_id, f"Class #{r.class_id}"),
+            "present": 0,
+            "absent": 0,
+            "total": 0,
+        })
+        entry["total"] += 1
+        if r.status == "Present":
+            entry["present"] += 1
+        elif r.status == "Absent":
+            entry["absent"] += 1
+
+    class_summary = []
+    for entry in by_class.values():
+        entry["percentage"] = round((entry["present"] / entry["total"]) * 100, 1) if entry["total"] else 0.0
+        class_summary.append(entry)
+
+    return jsonify({
+        "stats": {
+            "total": total,
+            "present": present,
+            "absent": absent,
+            "percentage": percentage,
+        },
+        "class_summary": class_summary,
+        "records": [
+            {
+                "id": r.id,
                 "class_id": r.class_id,
                 "class_label": class_map.get(r.class_id, f"Class #{r.class_id}"),
-                "present": 0,
-                "absent": 0,
-                "late": 0,
-                "total": 0,
-            })
-            entry["total"] += 1
-            if r.status == "Present":
-                entry["present"] += 1
-            elif r.status == "Absent":
-                entry["absent"] += 1
-            elif r.status == "Late":
-                entry["late"] += 1
-
-        class_summary = []
-        for entry in by_class.values():
-            entry["percentage"] = round((entry["present"] / entry["total"]) * 100, 1) if entry["total"] else 0.0
-            class_summary.append(entry)
-
-        return jsonify({
-            "stats": {
-                "total": total,
-                "present": present,
-                "absent": absent,
-                "late": late,
-                "percentage": percentage,
-            },
-            "class_summary": class_summary,
-            "records": [
-                {
-                    "id": r.id,
-                    "class_id": r.class_id,
-                    "class_label": class_map.get(r.class_id, f"Class #{r.class_id}"),
-                    "date": r.date,
-                    "status": r.status,
-                    "marked_by": r.marked_by or "Faculty",
-                }
-                for r in records
-            ],
-        })
-
-    # Self-attendance submission for an enrolled class
-    data = request.get_json(silent=True) or {}
-    class_id = _parse_int(data.get("class_id"))
-    att_date = (data.get("date") or datetime.now().strftime("%Y-%m-%d")).strip()
-
-    if not class_id or not att_date:
-        return jsonify({"error": "Class and date are required."}), 400
-    if class_id not in class_map:
-        return jsonify({"error": "You are not enrolled in this class."}), 403
-
-    existing = Attendance.query.filter_by(class_id=class_id, student_id=student_id, date=att_date).first()
-    if existing:
-        if existing.marked_by and (existing.marked_by.startswith("Faculty") or existing.marked_by.startswith("Admin")):
-            return jsonify({"error": f"Attendance for {att_date} was already recorded by {existing.marked_by}."}), 409
-        return jsonify({"message": f"You already marked attendance for this class on {att_date}."}), 200
-
-    db.session.add(Attendance(
-        class_id=class_id,
-        student_id=student_id,
-        date=att_date,
-        status="Present",
-        marked_by=f"Student ({session.get('username', 'Student')})",
-    ))
-    db.session.commit()
-    return jsonify({"message": "Attendance marked as Present successfully."}), 201
+                "date": r.date,
+                "status": r.status,
+                "marked_by": r.marked_by or "Faculty",
+            }
+            for r in records
+        ],
+    })
 
 
 # --- STUDENT ASSIGNMENTS (VIEW & SUBMIT) ---
@@ -2675,6 +3479,16 @@ def student_submit_assignment(assignment_id):
         submitted_at=now_str,
     )
     db.session.add(submission)
+    stu_name = session.get("username", f"Student #{student_id}")
+    if assignment.faculty_id:
+        _emit_notifications(
+            recipients=[("faculty", assignment.faculty_id)],
+            category="submission",
+            title=f"Assignment Submitted — {assignment.title}",
+            message=f"{stu_name} submitted '{assignment.title}'.",
+            link_url=f"/faculty/classes/{assignment.class_id}#assignments",
+            class_id=assignment.class_id,
+        )
     db.session.commit()
     return jsonify({"message": "Assignment submitted successfully.", "id": submission.id}), 201
 
@@ -2740,12 +3554,23 @@ def student_exam_marks():
 
 # --- STUDENT NOTICES (STRICT SEPARATION: ADMIN vs CLASS FACULTY) ---
 
-def _serialize_admin_notices_for_student():
+def _is_iso_date(val):
+    if not val or len(str(val).strip()) != 10:
+        return False
+    try:
+        datetime.strptime(str(val).strip(), "%Y-%m-%d")
+        return True
+    except ValueError:
+        return False
+
+
+def _serialize_admin_notices_for_student(student_id=None):
     admin_notices = Notice.query.filter(
         Notice.faculty_id.is_(None),
         Notice.target_audience.in_(["All", "Students"])
     ).order_by(Notice.id.desc()).all()
-    return [
+
+    items = [
         {
             "id": n.id,
             "title": n.title,
@@ -2756,9 +3581,55 @@ def _serialize_admin_notices_for_student():
             "target_audience": n.target_audience,
             "posted_by": n.posted_by or "Admin",
             "created_at": n.created_at,
+            "is_timetable": False,
+            "timetable_url": "",
+            "affected_date": "",
+            "is_read": True,
         }
         for n in admin_notices
     ]
+
+    if student_id is not None:
+        tt_notifs = TimetableNotification.query.filter_by(
+            recipient_role="student",
+            recipient_id=student_id,
+        ).order_by(TimetableNotification.id.desc()).limit(30).all()
+
+        for t in tt_notifs:
+            eff_date = (t.affected_date or "").strip()
+            is_exam_notif = t.change_type in {"exam_published", "exam_update"}
+            if is_exam_notif:
+                tt_url = "/student/routines#exam-routine"
+                aud_label = f"Exam Schedule ({t.section_code})" if t.section_code else "Exam Schedule"
+            else:
+                tt_url = f"/student/routines?date={eff_date}" if _is_iso_date(eff_date) else "/student/routines"
+                aud_label = f"Timetable ({t.section_code})" if t.section_code else "Timetable"
+            items.append({
+                "id": f"tt-{t.id}",
+                "notif_id": t.id,
+                "title": t.title,
+                "content": t.message,
+                "source": "Admin",
+                "class_id": t.class_id,
+                "class_label": t.section_code or "",
+                "target_audience": aud_label,
+                "posted_by": "Administration",
+                "created_at": t.created_at,
+                "is_timetable": True,
+                "is_exam_schedule": is_exam_notif,
+                "timetable_url": tt_url,
+                "affected_date": eff_date,
+                "is_read": t.is_read,
+            })
+
+    items.sort(
+        key=lambda x: (
+            x.get("created_at") or "",
+            x.get("notif_id") if x.get("notif_id") is not None else (x.get("id") if isinstance(x.get("id"), int) else 0),
+        ),
+        reverse=True,
+    )
+    return items
 
 
 def _serialize_class_notices_for_student(student_id, class_id):
@@ -2798,7 +3669,7 @@ def _serialize_class_notices_for_student(student_id, class_id):
 @app.route("/api/student/admin-notices", methods=["GET"])
 @role_required("student")
 def student_admin_notices():
-    return jsonify(_serialize_admin_notices_for_student())
+    return jsonify(_serialize_admin_notices_for_student(session["user_id"]))
 
 
 @app.route("/api/student/classes/<int:class_id>/notices", methods=["GET"])
@@ -2824,8 +3695,8 @@ def student_notices():
             return jsonify({"error": "Class not found."}), 404
         return jsonify(data)
 
-    # Default header / global notices endpoint returns ONLY Admin notices
-    return jsonify(_serialize_admin_notices_for_student())
+    # Default header / global notices endpoint returns ONLY Admin & Timetable notices
+    return jsonify(_serialize_admin_notices_for_student(session["user_id"]))
 
 
 # --- STUDENT ROUTINES (CLASS & EXAM) ---
@@ -2834,27 +3705,58 @@ def student_notices():
 @role_required("student")
 def student_routines():
     student_id = session["user_id"]
+    student = Student.query.get(student_id)
     enrolled_classes = _get_student_classes(student_id)
     enrolled_class_map = {c.id: f"{c.class_code} - {c.class_name}" for c in enrolled_classes}
-    enrolled_class_ids = list(enrolled_class_map.keys())
+    enrolled_class_ids = set(enrolled_class_map.keys())
 
-    all_class_map = enrolled_class_map
+    all_classes = {c.id: c for c in CollegeClass.query.all()}
+    all_class_map = {cid: f"{c.class_code} - {c.class_name}" for cid, c in all_classes.items()}
     faculty_map = {f.id: f.name for f in Faculty.query.all()}
 
     class_routines = (
-        ClassRoutine.query.filter(ClassRoutine.class_id.in_(enrolled_class_ids)).order_by(
+        ClassRoutine.query.filter(ClassRoutine.class_id.in_(list(enrolled_class_ids))).order_by(
             ClassRoutine.day_of_week.asc(), ClassRoutine.start_time.asc()
         ).all()
         if enrolled_class_ids else []
     )
 
-    # Admin-published exam routines for the student's enrolled classes only
-    exam_routines = (
-        ExamRoutine.query.filter(ExamRoutine.class_id.in_(enrolled_class_ids)).order_by(
-            ExamRoutine.exam_date.asc(), ExamRoutine.start_time.asc()
-        ).all()
-        if enrolled_class_ids else []
-    )
+    # Admin-published exam routines strictly for this student's classes / department-semester & section
+    stu_dept = (student.department or "").strip().lower() if student else ""
+    stu_year = student.year if student else None
+    stu_sem = student.semester if student else None
+    stu_ay = (student.academic_year or "").strip().lower() if student else ""
+    stu_sec = _norm_sec_key(student.section) if student else ""
+
+    all_pub_exams = ExamRoutine.query.filter(
+        db.or_(ExamRoutine.status == "Published", ExamRoutine.status.is_(None))
+    ).order_by(ExamRoutine.exam_date.asc(), ExamRoutine.start_time.asc()).all()
+
+    import json as _json
+    exam_routines = []
+    for ex in all_pub_exams:
+        cls_obj = all_classes.get(ex.class_id) if ex.class_id else None
+        ex_dept = (ex.department or (cls_obj.department if cls_obj else "") or "").strip().lower()
+        ex_sem = ex.semester if ex.semester is not None else (cls_obj.semester if cls_obj else None)
+        in_class = bool(ex.class_id and ex.class_id in enrolled_class_ids)
+        matches_dept_sem = (
+            bool(stu_dept and ex_dept and ex_dept == stu_dept)
+            and stu_sem is not None
+            and ex_sem == stu_sem
+            and (ex.year is None or stu_year is None or ex.year == stu_year)
+            and (not ex.academic_year or not stu_ay or ex.academic_year.strip().lower() == stu_ay)
+        )
+        if not (in_class or matches_dept_sem):
+            continue
+        ex_sec = _norm_sec_key(ex.section)
+        if ex_sec and stu_sec != ex_sec:
+            continue
+        try:
+            fac_ids = _json.loads(ex.faculty_ids_json or "[]")
+        except (TypeError, ValueError):
+            fac_ids = []
+        fac_names = [faculty_map[int(fid)] for fid in fac_ids if int(fid) in faculty_map]
+        exam_routines.append((ex, fac_names))
 
     return jsonify({
         "class_routines": [
@@ -2874,18 +3776,109 @@ def student_routines():
         "exam_routines": [
             {
                 "id": r.id,
+                "batch_id": r.batch_id,
                 "class_id": r.class_id,
-                "class_label": all_class_map.get(r.class_id, f"Class #{r.class_id}"),
+                "class_label": all_class_map.get(r.class_id, f"{r.department or ''} Sem {r.semester or ''}".strip()) if r.class_id else f"{r.department or ''} Sem {r.semester or ''}".strip(),
                 "exam_name": r.exam_name,
+                "subject_code": r.subject_code or "",
                 "subject": r.subject,
+                "section": r.section or "All Sections",
                 "exam_date": r.exam_date,
                 "start_time": r.start_time,
                 "end_time": r.end_time,
                 "room_no": r.room_no or "",
+                "faculty_names": fnames,
             }
-            for r in exam_routines
+            for r, fnames in exam_routines
         ],
     })
+
+
+# ==============================
+# UNIFIED DYNAMIC NOTIFICATIONS API (ALL ROLES)
+# ==============================
+
+def _user_notifications_query(role, user_id):
+    q = UserNotification.query.filter_by(recipient_role=role)
+    if role == "admin":
+        q = q.filter(db.or_(UserNotification.recipient_id.is_(None), UserNotification.recipient_id == user_id))
+    else:
+        q = q.filter_by(recipient_id=user_id)
+    return q
+
+
+@app.route("/api/notifications", methods=["GET"])
+@login_required
+def list_user_notifications():
+    role = session.get("role")
+    user_id = session.get("user_id")
+    unread_only = request.args.get("unread_only") in {"1", "true", "yes"}
+
+    base_q = _user_notifications_query(role, user_id)
+    unread_count = base_q.filter_by(is_read=False).count()
+
+    q = base_q.filter_by(is_read=False) if unread_only else base_q
+    rows = q.order_by(UserNotification.id.desc()).limit(30).all()
+
+    return jsonify({
+        "unread_count": unread_count,
+        "notifications": [
+            {
+                "id": n.id,
+                "category": n.category,
+                "title": n.title,
+                "message": n.message,
+                "link_url": n.link_url or "",
+                "class_id": n.class_id,
+                "is_read": n.is_read,
+                "read_at": n.read_at or "",
+                "created_at": n.created_at,
+            }
+            for n in rows
+        ],
+    })
+
+
+@app.route("/api/notifications/<int:notif_id>/read", methods=["POST"])
+@login_required
+def mark_single_notification_read(notif_id):
+    role = session.get("role")
+    user_id = session.get("user_id")
+    notif = _user_notifications_query(role, user_id).filter_by(id=notif_id).first()
+    if not notif:
+        return jsonify({"error": "Notification not found."}), 404
+
+    if not notif.is_read:
+        notif.is_read = True
+        notif.read_at = datetime.now().strftime("%Y-%m-%d %H:%M")
+        # Keep TimetableNotification in sync when a timetable notification is clicked
+        if notif.category in {"timetable", "absence"}:
+            tq = TimetableNotification.query.filter_by(recipient_role=role, title=notif.title, is_read=False)
+            if role != "admin":
+                tq = tq.filter_by(recipient_id=user_id)
+            tq.update({"is_read": True}, synchronize_session=False)
+        db.session.commit()
+
+    unread_count = _user_notifications_query(role, user_id).filter_by(is_read=False).count()
+    return jsonify({"message": "Notification marked as read.", "unread_count": unread_count})
+
+
+@app.route("/api/notifications/mark-all-read", methods=["POST"])
+@login_required
+def mark_all_notifications_read():
+    role = session.get("role")
+    user_id = session.get("user_id")
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    _user_notifications_query(role, user_id).filter_by(is_read=False).update(
+        {"is_read": True, "read_at": now_str}, synchronize_session=False
+    )
+    tq = TimetableNotification.query.filter_by(recipient_role=role, is_read=False)
+    if role != "admin":
+        tq = tq.filter_by(recipient_id=user_id)
+    tq.update({"is_read": True}, synchronize_session=False)
+    db.session.commit()
+    return jsonify({"message": "All notifications marked as read.", "unread_count": 0})
 
 
 # ==============================
@@ -2912,13 +3905,100 @@ def home():
     return render_template("dashboard.html")
 
 
+# Register Automatic Timetable Generator & Substitution routes
+from timetable_routes import register_timetable_routes
+register_timetable_routes(
+    app=app,
+    db=db,
+    role_required=role_required,
+    login_required=login_required,
+    parse_int=_parse_int,
+    models={
+        "Admin": Admin,
+        "Faculty": Faculty,
+        "Student": Student,
+        "Department": Department,
+        "Classroom": Classroom,
+        "CollegeClass": CollegeClass,
+        "ClassStudent": ClassStudent,
+        "ClassRoutine": ClassRoutine,
+        "TimetableConfig": TimetableConfig,
+        "TimetableSubjectAssignment": TimetableSubjectAssignment,
+        "FacultyAvailability": FacultyAvailability,
+        "TimetableEntry": TimetableEntry,
+        "FacultyAbsence": FacultyAbsence,
+        "TimetableOverride": TimetableOverride,
+        "TimetableNotification": TimetableNotification,
+        "UserNotification": UserNotification,
+    },
+    emit_notifications=_emit_notifications,
+)
+
+
+# Register Dedicated Examination Schedule Management routes
+from exam_routes import register_exam_routes
+register_exam_routes(
+    app=app,
+    db=db,
+    role_required=role_required,
+    parse_int=_parse_int,
+    models={
+        "Faculty": Faculty,
+        "Student": Student,
+        "Classroom": Classroom,
+        "CollegeClass": CollegeClass,
+        "ClassStudent": ClassStudent,
+        "ExamScheduleBatch": ExamScheduleBatch,
+        "ExamRoutine": ExamRoutine,
+        "TimetableNotification": TimetableNotification,
+        "UserNotification": UserNotification,
+    },
+    emit_notifications=_emit_notifications,
+)
+
+
 # ==============================
 # RUN APPLICATION
 # ==============================
 
+def _ensure_student_section_columns():
+    """Ensure SQLite student & exam_routine tables have all latest columns on existing databases."""
+    try:
+        from sqlalchemy import inspect, text
+        insp = inspect(db.engine)
+        tables = set(insp.get_table_names())
+        if "student" in tables:
+            cols = {c["name"] for c in insp.get_columns("student")}
+            if "academic_year" not in cols:
+                db.session.execute(text("ALTER TABLE student ADD COLUMN academic_year VARCHAR(30)"))
+            if "section" not in cols:
+                db.session.execute(text("ALTER TABLE student ADD COLUMN section VARCHAR(30)"))
+        if "exam_routine" in tables:
+            ecols = {c["name"] for c in insp.get_columns("exam_routine")}
+            for col_name, col_def in [
+                ("batch_id", "INTEGER"),
+                ("subject_code", "VARCHAR(50)"),
+                ("academic_year", "VARCHAR(30)"),
+                ("department", "VARCHAR(100)"),
+                ("year", "INTEGER"),
+                ("semester", "INTEGER"),
+                ("section", "VARCHAR(30)"),
+                ("faculty_ids_json", "TEXT NOT NULL DEFAULT '[]'"),
+                ("notes", "TEXT"),
+                ("status", "VARCHAR(20) NOT NULL DEFAULT 'Published'"),
+                ("updated_at", "VARCHAR(30)"),
+            ]:
+                if col_name not in ecols:
+                    db.session.execute(text(f"ALTER TABLE exam_routine ADD COLUMN {col_name} {col_def}"))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()
+        _ensure_student_section_columns()
 
     print("Campus OS database tables created successfully!")
 

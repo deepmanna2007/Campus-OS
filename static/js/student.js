@@ -1,4 +1,4 @@
-// Campus OS — Student SaaS Dashboard & Class Workspace Controller
+// Campus OS — Student Dashboard & Class Workspace Controller
 
 const state = {
     page: "",
@@ -11,6 +11,8 @@ const state = {
     examMarks: [],
     notices: [],
     routines: { class_routines: [], exam_routines: [] },
+    structuredTimetable: null,
+    timetableNotifs: [],
 };
 
 function escapeHtml(value) {
@@ -20,6 +22,16 @@ function escapeHtml(value) {
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+}
+
+function formatTime12(hhmm) {
+    if (!hhmm || !String(hhmm).includes(":")) return hhmm || "";
+    const [hStr, mStr] = String(hhmm).split(":");
+    let h = parseInt(hStr, 10);
+    const suffix = h >= 12 ? "PM" : "AM";
+    if (h === 0) h = 12;
+    else if (h > 12) h -= 12;
+    return `${String(h).padStart(2, "0")}:${mStr} ${suffix}`;
 }
 
 async function apiFetch(url, options = {}) {
@@ -85,7 +97,6 @@ async function loadOverview() {
     setText("statAttendance", `${data.counts.attendance_rate}%`);
     setText("statAssignments", `${data.counts.submitted_assignments} / ${data.counts.assignments}`);
     setText("statNotices", data.counts.notices);
-    setText("noticeCountBadge", data.counts.notices);
     setText("statNotesCount", data.counts.notes || 0);
     setText("statMarksCount", data.counts.exam_marks || 0);
 
@@ -148,6 +159,48 @@ async function loadRoutines() {
     renderRoutines();
 }
 
+async function loadStudentTimetableNotifications(autoMarkReadAfterShow = false) {
+    try {
+        const res = await apiFetch("/api/timetable/notifications");
+        state.timetableNotifs = res.notifications || [];
+        const unreadCount = res.unread_count || 0;
+
+        if (state.page === "student-dashboard") {
+            renderStudentTimetableAlerts(unreadCount);
+        } else if (state.page === "student-notices") {
+            renderStudentTimetableNoticesSection();
+        }
+
+        // Automatically mark unread notifications as read once displayed so they never repeat on future logins
+        if (autoMarkReadAfterShow && unreadCount > 0) {
+            apiFetch("/api/timetable/notifications/mark-read", {
+                method: "POST",
+                body: JSON.stringify({}),
+            }).catch(() => { });
+        }
+    } catch {
+        // Non-blocking
+    }
+}
+
+async function loadStudentStructuredTimetable() {
+    const host = document.getElementById("stuCollegeRoutineHost");
+    if (!host) return;
+    const dateInput = document.getElementById("stuTimetableDate");
+    const urlDate = new URLSearchParams(window.location.search).get("date") || "";
+    const defaultDate = /^\d{4}-\d{2}-\d{2}$/.test(urlDate)
+        ? urlDate
+        : new Date().toISOString().split("T")[0];
+    if (dateInput && !dateInput.value) dateInput.value = defaultDate;
+    const dateVal = dateInput?.value || defaultDate;
+    try {
+        state.structuredTimetable = await apiFetch(`/api/student/timetable?date=${encodeURIComponent(dateVal)}`);
+        renderStudentStructuredTimetable();
+    } catch (err) {
+        host.innerHTML = `<p class="text-danger small mb-0">${escapeHtml(err.message)}</p>`;
+    }
+}
+
 // ================= RENDERERS =================
 
 function renderProfile() {
@@ -163,7 +216,7 @@ function renderProfile() {
             <div class="profile-item"><small>Student ID</small><strong>${p.id}</strong></div>
             <div class="profile-item"><small>Full Name</small><strong>${escapeHtml(p.name)}</strong></div>
             <div class="profile-item"><small>Department</small><strong>${escapeHtml(p.department || "-")}</strong></div>
-            <div class="profile-item"><small>Year / Semester</small><strong>${p.year ? `Year ${p.year}` : "-"} / ${p.semester ? `Sem ${p.semester}` : "-"}</strong></div>
+            <div class="profile-item"><small>Year / Semester / Section</small><strong>${p.year ? `Year ${p.year}` : "-"} / ${p.semester ? `Sem ${p.semester}` : "-"}${p.section ? ` (${escapeHtml(p.section)})` : ""}</strong></div>
             <div class="profile-item"><small>Email</small><strong>${escapeHtml(p.email)}</strong></div>
             <div class="profile-item"><small>Phone</small><strong>${escapeHtml(p.phoneno || "-")}</strong></div>
         </div>
@@ -216,26 +269,42 @@ function renderStudentClassesGrid() {
 function renderOverviewNotices(notices) {
     const container = document.getElementById("overviewNoticesList");
     if (!container) return;
-    if (!notices.length) {
+    const latest = (notices || []).slice(0, 3);
+    if (!latest.length) {
         container.innerHTML = `<p class="text-muted small mb-0">No notices available yet.</p>`;
         return;
     }
-    container.innerHTML = notices
+    container.innerHTML = latest
         .map(
             (n) => `
             <div class="border-bottom py-2">
                 <div class="d-flex justify-content-between align-items-start gap-2">
                     <strong class="small text-dark">${escapeHtml(n.title)}</strong>
                     <span class="badge ${n.source === "Admin" ? "bg-warning-subtle text-dark" : "bg-primary-subtle text-primary"}">
-                        ${escapeHtml(n.source)}
+                        ${escapeHtml(n.is_timetable ? n.target_audience || "Timetable" : n.source)}
                     </span>
                 </div>
                 <p class="small text-muted mb-1">${escapeHtml(n.content)}</p>
-                <small class="text-secondary">${escapeHtml(n.posted_by)} &bull; ${escapeHtml(n.created_at)}</small>
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <small class="text-secondary">${escapeHtml(n.posted_by)} &bull; ${escapeHtml(n.created_at)}</small>
+                    ${n.is_timetable
+                    ? `<a href="${escapeHtml(n.timetable_url || "/student/routines")}" class="small fw-semibold text-decoration-none">${n.is_exam_schedule ? "View Exam Schedule" : "View Timetable"} &rarr;</a>`
+                    : ""
+                }
+                </div>
             </div>
         `
         )
         .join("");
+}
+
+async function refreshOverviewNotices() {
+    try {
+        const notices = await apiFetch("/api/student/admin-notices");
+        renderOverviewNotices((notices || []).slice(0, 3));
+    } catch {
+        // Silent background refresh
+    }
 }
 
 function renderAttendance() {
@@ -302,28 +371,25 @@ function renderAssignments() {
                 </td>
                 <td>${escapeHtml(a.due_date || "-")}</td>
                 <td>
-                    ${
-                        a.file_url
-                            ? `<a href="${escapeHtml(a.file_url)}" target="_blank" class="btn btn-sm btn-outline-secondary">
+                    ${a.file_url
+                    ? `<a href="${escapeHtml(a.file_url)}" target="_blank" class="btn btn-sm btn-outline-secondary">
                                    <i class="bi bi-download me-1"></i>${escapeHtml(a.file_name)}
                                </a>`
-                            : `<span class="text-muted small">None</span>`
-                    }
+                    : `<span class="text-muted small">None</span>`
+                }
                 </td>
                 <td>
-                    ${
-                        a.submitted
-                            ? `<span class="badge bg-success-subtle text-success">Submitted</span>
+                    ${a.submitted
+                    ? `<span class="badge bg-success-subtle text-success">Submitted</span>
                                <div class="small text-muted mt-1">${escapeHtml(a.submission.submitted_at)}</div>
-                               ${
-                                   a.submission.file_url
-                                       ? `<a href="${escapeHtml(a.submission.file_url)}" target="_blank" class="small text-decoration-none">
+                               ${a.submission.file_url
+                        ? `<a href="${escapeHtml(a.submission.file_url)}" target="_blank" class="small text-decoration-none">
                                               <i class="bi bi-paperclip"></i> ${escapeHtml(a.submission.file_name)}
                                           </a>`
-                                       : ""
-                               }`
-                            : `<span class="badge bg-warning-subtle text-dark">Pending</span>`
-                    }
+                        : ""
+                    }`
+                    : `<span class="badge bg-warning-subtle text-dark">Pending</span>`
+                }
                 </td>
                 <td class="text-end">
                     <button class="btn btn-sm ${a.submitted ? "btn-outline-primary" : "btn-primary"}"
@@ -399,13 +465,12 @@ function renderExamMarks() {
                 <td class="small text-muted">${escapeHtml(m.remarks || "-")}</td>
                 <td class="small text-muted">${escapeHtml(m.updated_at)}</td>
                 <td class="text-end">
-                    ${
-                        m.copy_file_url
-                            ? `<a href="${escapeHtml(m.copy_file_url)}" target="_blank" class="btn btn-sm btn-primary">
+                    ${m.copy_file_url
+                    ? `<a href="${escapeHtml(m.copy_file_url)}" target="_blank" class="btn btn-sm btn-primary">
                                    <i class="bi bi-file-earmark-check me-1"></i>View Copy
                                </a>`
-                            : `<span class="text-muted small">Not uploaded</span>`
-                    }
+                    : `<span class="text-muted small">Not uploaded</span>`
+                }
                 </td>
             </tr>
         `
@@ -434,7 +499,7 @@ function renderNotices() {
     container.innerHTML = rows
         .map(
             (n) => `
-            <div class="col-md-6">
+            <div class="col-12">
                 <div class="notice-card ${n.source === "Admin" ? "notice-admin" : "notice-faculty"}">
                     <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                         <h3 class="h6 fw-bold mb-0">${escapeHtml(n.title)}</h3>
@@ -443,8 +508,12 @@ function renderNotices() {
                         </span>
                     </div>
                     <p class="notice-card-content mb-3">${escapeHtml(n.content)}</p>
-                    <div class="pt-2 border-top small text-muted">
-                        ${escapeHtml(n.posted_by)} &bull; ${escapeHtml(n.created_at)}
+                    <div class="d-flex justify-content-between align-items-center gap-2 pt-2 border-top small text-muted">
+                        <span>${escapeHtml(n.posted_by)} &bull; ${escapeHtml(n.created_at)}</span>
+                        ${n.is_timetable
+                    ? `<a href="${escapeHtml(n.timetable_url || "/student/routines")}" class="fw-semibold text-decoration-none">${n.is_exam_schedule ? "View Exam Schedule" : "View Timetable"} &rarr;</a>`
+                    : ""
+                }
                     </div>
                 </div>
             </div>
@@ -482,29 +551,389 @@ function renderRoutines() {
     if (erBody) {
         const examQuery = (document.getElementById("examRoutineSearch")?.value || "").toLowerCase();
         const examRows = (state.routines.exam_routines || []).filter((r) =>
-            `${r.exam_name} ${r.class_label} ${r.subject} ${r.exam_date} ${r.room_no}`.toLowerCase().includes(examQuery)
+            `${r.exam_name} ${r.subject_code || ""} ${r.subject} ${r.exam_date} ${r.room_no} ${(r.faculty_names || []).join(" ")}`.toLowerCase().includes(examQuery)
         );
+
+        const fmt12 = (t) => {
+            if (!t || !String(t).includes(":")) return t || "";
+            const [hStr, mStr] = String(t).split(":");
+            const h = parseInt(hStr, 10);
+            if (Number.isNaN(h)) return t;
+            const suffix = h >= 12 ? "PM" : "AM";
+            const h12 = h % 12 === 0 ? 12 : h % 12;
+            return `${String(h12).padStart(2, "0")}:${mStr} ${suffix}`;
+        };
 
         if (!examRows.length) {
             erBody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">No exam routine published by Admin yet.</td></tr>`;
         } else {
             erBody.innerHTML = examRows
-                .map(
-                    (r) => `
+                .map((r) => {
+                    const subjLabel = r.subject_code ? `${r.subject_code} — ${r.subject}` : r.subject;
+                    const facText = (r.faculty_names || []).length
+                        ? r.faculty_names.map((fn) => `<span class="badge bg-primary-subtle text-primary me-1">${escapeHtml(fn)}</span>`).join("")
+                        : `<span class="text-muted small">-</span>`;
+                    return `
                     <tr>
                         <td class="fw-semibold">${escapeHtml(r.exam_name)}</td>
-                        <td>${escapeHtml(r.class_label)}</td>
-                        <td>${escapeHtml(r.subject)}</td>
-                        <td>${escapeHtml(r.exam_date)}</td>
-                        <td>${escapeHtml(r.start_time)} &ndash; ${escapeHtml(r.end_time)}</td>
+                        <td>
+                            <div class="fw-semibold text-dark">${escapeHtml(subjLabel)}</div>
+                            ${r.section ? `<small class="text-muted">${escapeHtml(r.section)}</small>` : ""}
+                        </td>
+                        <td class="fw-semibold">${escapeHtml(r.exam_date)}</td>
+                        <td class="text-nowrap">${escapeHtml(fmt12(r.start_time))} &ndash; ${escapeHtml(fmt12(r.end_time))}</td>
                         <td>${escapeHtml(r.room_no || "-")}</td>
+                        <td>${facText}</td>
                     </tr>
-                `
-                )
+                `;
+                })
                 .join("");
         }
     }
 }
+
+function renderStudentTimetableAlerts(unreadCount) {
+    const banner = document.getElementById("studentTimetableAlerts");
+    if (!banner) return;
+    const items = state.timetableNotifs.filter((n) => !n.is_read).slice(0, 5);
+    if (!items.length) {
+        banner.hidden = true;
+        banner.innerHTML = "";
+        return;
+    }
+
+    banner.hidden = false;
+    banner.innerHTML = `
+        <div class="saas-card border-warning-subtle" style="border-left: 4px solid #f59e0b;">
+            <div class="saas-card-header bg-warning-subtle bg-opacity-25">
+                <h2 class="saas-card-title text-dark">
+                    <i class="bi bi-bell-fill text-warning me-2"></i>
+                    New Timetable Notification${unreadCount === 1 ? "" : `s (${unreadCount})`}
+                </h2>
+                <div class="d-flex gap-2">
+                    <a href="/student/routines" class="btn btn-sm btn-warning text-dark fw-semibold">View Timetable</a>
+                    <a href="/student/notices" class="btn btn-sm btn-outline-secondary">All Notices</a>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="markStudentTimetableNotifsRead()">
+                        Dismiss
+                    </button>
+                </div>
+            </div>
+            <div class="saas-card-body py-2">
+                ${items
+            .map((n) => {
+                const cls =
+                    n.change_type === "cancelled"
+                        ? "tt-notif-cancelled"
+                        : n.change_type === "substitute"
+                            ? "tt-notif-substitute"
+                            : "tt-notif-update";
+                return `
+                        <div class="tt-notif-item ${cls}">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <strong class="small text-dark">${escapeHtml(n.title)}</strong>
+                                <span class="badge bg-light text-secondary border">${escapeHtml(n.affected_date || n.created_at)}</span>
+                            </div>
+                            <div class="small text-secondary mt-1">${escapeHtml(n.message)}</div>
+                        </div>`;
+            })
+            .join("")}
+            </div>
+        </div>
+    `;
+}
+
+function renderStudentTimetableNoticesSection() {
+    const card = document.getElementById("studentTimetableNoticesCard");
+    const container = document.getElementById("studentTimetableNoticesContainer");
+    if (!card || !container) return;
+
+    const searchQuery = (document.getElementById("adminNoticeSearch")?.value || "").toLowerCase();
+    const rows = (state.timetableNotifs || []).filter((n) => {
+        if (!searchQuery) return true;
+        return `${n.title} ${n.message} ${n.affected_date} ${n.change_type}`.toLowerCase().includes(searchQuery);
+    });
+
+    if (!rows.length) {
+        card.hidden = !(state.timetableNotifs || []).length;
+        if (!card.hidden) {
+            container.innerHTML = `<div class="col-12 text-center text-muted py-3 small">No matching timetable notifications.</div>`;
+        }
+        return;
+    }
+
+    card.hidden = false;
+    container.innerHTML = rows
+        .map((n) => {
+            const typeBadge =
+                n.change_type === "cancelled"
+                    ? `<span class="badge bg-danger-subtle text-danger">Cancelled</span>`
+                    : n.change_type === "substitute"
+                        ? `<span class="badge bg-warning-subtle text-dark">Substitute</span>`
+                        : n.change_type === "published"
+                            ? `<span class="badge bg-success-subtle text-success">Published</span>`
+                            : `<span class="badge bg-primary-subtle text-primary">Updated</span>`;
+            const newBadge = !n.is_read ? `<span class="badge bg-warning text-dark ms-1">New</span>` : "";
+            const dayTag = n.affected_date ? ` &bull; Affected: <strong>${escapeHtml(n.affected_date)}</strong>` : "";
+            return `
+                <div class="col-12">
+                    <div class="notice-card notice-admin">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <h3 class="h6 fw-bold mb-0">${escapeHtml(n.title)}${newBadge}</h3>
+                            ${typeBadge}
+                        </div>
+                        <p class="notice-card-content mb-3">${escapeHtml(n.message)}</p>
+                        <div class="pt-2 border-top small text-muted">
+                            Administration &bull; ${escapeHtml(n.created_at)}${dayTag}
+                        </div>
+                    </div>
+                </div>
+            `;
+        })
+        .join("");
+}
+
+function renderStudentStructuredTimetable() {
+    const data = state.structuredTimetable;
+    const card = document.getElementById("stuOfficialTimetableCard");
+    const host = document.getElementById("stuCollegeRoutineHost");
+    const legacyCard = document.getElementById("stuLegacyRoutineCard");
+    const changesBanner = document.getElementById("stuDailyChangesBanner");
+    const dayBadge = document.getElementById("stuSelectedDayBadge");
+    const metaEl = document.getElementById("stuTimetableMeta");
+    if (!card || !host || !data) return;
+
+    const timetables = data.timetables || [];
+    if (!timetables.length) {
+        card.hidden = true;
+        if (legacyCard) legacyCard.hidden = false;
+        if (changesBanner) changesBanner.hidden = true;
+        return;
+    }
+
+    card.hidden = false;
+    if (legacyCard) legacyCard.hidden = true;
+    if (dayBadge) {
+        dayBadge.textContent = `${data.day_of_week || ""} • ${data.date}`;
+    }
+
+    // Collect daily temporary overrides (substitutions/cancellations) for the selected date
+    const allChanges = [];
+    timetables.forEach((tt) => {
+        (tt.daily_changes || []).forEach((ch) => {
+            allChanges.push({ ...ch, timetable_title: tt.title });
+        });
+    });
+
+    if (changesBanner) {
+        if (!allChanges.length) {
+            changesBanner.hidden = true;
+            changesBanner.innerHTML = "";
+        } else {
+            changesBanner.hidden = false;
+            changesBanner.innerHTML = `
+                <div class="saas-card border-warning" style="border-left: 4px solid #d97706;">
+                    <div class="saas-card-header bg-warning-subtle bg-opacity-50">
+                        <h2 class="saas-card-title text-dark">
+                            <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>
+                            Daily Schedule Changes for ${escapeHtml(data.day_of_week)} (${escapeHtml(data.date)})
+                        </h2>
+                        <span class="badge bg-dark">${allChanges.length} change${allChanges.length === 1 ? "" : "s"}</span>
+                    </div>
+                    <div class="saas-card-body py-2">
+                        ${allChanges
+                    .map((ch) => {
+                        const ov = ch.override;
+                        const isCanc = ov.action === "Cancelled";
+                        return `
+                                <div class="tt-notif-item ${isCanc ? "tt-notif-cancelled" : "tt-notif-substitute"}">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                        <div>
+                                            <span class="badge ${isCanc ? "bg-danger" : "bg-warning text-dark"} me-2">${escapeHtml(ov.action.toUpperCase())}</span>
+                                            <strong class="small">${escapeHtml(ch.subject_code ? `${ch.subject_code} — ` : "")}${escapeHtml(ch.subject_name)}</strong>
+                                            <span class="small text-muted ms-1">(${escapeHtml(ch.section_code)} &bull; P${ch.period_number} ${escapeHtml(formatTime12(ch.start_time))} - ${escapeHtml(formatTime12(ch.end_time))})</span>
+                                        </div>
+                                        <span class="small fw-semibold">
+                                            ${isCanc
+                                ? `Cancelled${ov.reason ? ` — ${escapeHtml(ov.reason)}` : ""}`
+                                : `Conducted by <span class="text-primary">${escapeHtml(ov.substitute_faculty_name)}</span> (instead of ${escapeHtml(ov.original_faculty_name)})${ov.new_room_no ? ` • Room ${escapeHtml(ov.new_room_no)}` : ""}`
+                            }
+                                        </span>
+                                    </div>
+                                </div>`;
+                    })
+                    .join("")}
+                    </div>
+                </div>
+            `;
+        }
+    }
+
+    if (metaEl) {
+        metaEl.textContent = `Latest Published Routine: ${timetables.map((t) => `${t.branch} Sem ${t.semester}`).join(" • ")}`;
+    }
+
+    const dayShort = (d) => String(d || "").slice(0, 3).toUpperCase();
+
+    // Reuse the EXACT same box-shaped structure, classes, borders, spacing & print layout as Admin!
+    host.innerHTML = timetables
+        .map((tt) => {
+            const days = tt.working_days || [];
+            const periods = [...(tt.periods || [])].sort((a, b) => Number(a.number) - Number(b.number));
+            const sections = tt.sections || [];
+            const entries = tt.entries || [];
+
+            const entryStartMap = {};
+            const coveredMap = {};
+            entries.forEach((e) => {
+                const key = `${e.section_code}|${e.day_of_week}|${e.period_number}`;
+                entryStartMap[key] = e;
+                const span = Math.max(1, Number(e.span || 1));
+                for (let offset = 1; offset < span; offset++) {
+                    coveredMap[`${e.section_code}|${e.day_of_week}|${Number(e.period_number) + offset}`] = true;
+                }
+            });
+
+            const totalBodyRows = sections.length * days.length;
+            const breakRendered = {};
+
+            const periodHeadersHtml = periods
+                .map(
+                    (p) => `
+                    <th>
+                        <span class="routine-period-num">${p.number}</span>
+                        <span class="routine-period-time">${escapeHtml(formatTime12(p.start))} - ${escapeHtml(formatTime12(p.end))}</span>
+                    </th>
+                `
+                )
+                .join("");
+
+            let tbodyHtml = "";
+            sections.forEach((sec) => {
+                days.forEach((day, dIdx) => {
+                    const isSelectedDay = day === data.day_of_week;
+                    tbodyHtml += `<tr>`;
+                    if (dIdx === 0) {
+                        const secRoom = sec.room_no || sec.home_room || "";
+                        tbodyHtml += `
+                            <td class="routine-section-cell" rowspan="${days.length}">
+                                <span class="routine-section-vertical">
+                                    ${escapeHtml(tt.branch)} ${tt.semester ? `SEM-${tt.semester}` : ""}<br>
+                                    ${escapeHtml(sec.code)} ${secRoom ? escapeHtml(secRoom) : ""}
+                                </span>
+                            </td>
+                        `;
+                    }
+                    tbodyHtml += `<td class="routine-day-cell${isSelectedDay ? " text-primary" : ""}">${escapeHtml(dayShort(day))}</td>`;
+
+                    periods.forEach((p) => {
+                        const pNum = Number(p.number);
+                        if (p.is_break) {
+                            if (!breakRendered[pNum]) {
+                                breakRendered[pNum] = true;
+                                tbodyHtml += `<td class="routine-break-cell" rowspan="${totalBodyRows}">${escapeHtml((p.label || p.break_label || "LUNCH").toUpperCase())}</td>`;
+                            }
+                            return;
+                        }
+
+                        const cellKey = `${sec.code}|${day}|${pNum}`;
+                        if (coveredMap[cellKey]) return;
+
+                        const e = entryStartMap[cellKey];
+                        if (!e) {
+                            tbodyHtml += `<td class="routine-slot-cell readonly-cell cell-empty">&mdash;</td>`;
+                            return;
+                        }
+
+                        const span = Math.max(1, Number(e.span || 1));
+                        const ov = e.override;
+                        let cellClass = "routine-slot-cell readonly-cell";
+                        if (e.session_type === "Practical") cellClass += " cell-practical";
+                        else if (e.session_type === "Activity") cellClass += " cell-activity";
+
+                        let overrideBadgeHtml = "";
+                        let facDisplay = e.faculty_id
+                            ? escapeHtml(e.faculty_short || e.faculty_name)
+                            : `<span class="text-muted fst-italic">Unassigned</span>`;
+                        let roomDisplay = e.room_no ? `<div class="slot-room">${escapeHtml(e.room_no)}</div>` : "";
+                        let strikeClass = "";
+
+                        if (ov && ov.action === "Cancelled") {
+                            cellClass += " cell-cancelled";
+                            strikeClass = "slot-strike";
+                            overrideBadgeHtml = `<div class="slot-override-badge badge-cancel">Cancelled</div>`;
+                        } else if (ov && ov.action === "Substitute") {
+                            cellClass += " cell-substituted";
+                            facDisplay = `<span class="slot-strike text-muted">${escapeHtml(e.faculty_short || e.faculty_name)}</span><br><strong class="text-warning-emphasis">${escapeHtml(ov.substitute_faculty_name)}</strong>`;
+                            if (ov.new_room_no) {
+                                roomDisplay = `<div class="slot-room">${escapeHtml(ov.new_room_no)}</div>`;
+                            }
+                            overrideBadgeHtml = `<div class="slot-override-badge badge-sub">Substituted</div>`;
+                        }
+
+                        tbodyHtml += `
+                            <td class="${cellClass}" colspan="${span}">
+                                <div class="${strikeClass}">
+                                    <div class="slot-code">${escapeHtml(e.subject_code || e.subject_name)}</div>
+                                    ${e.subject_code && e.subject_name && e.subject_name !== e.subject_code ? `<div class="slot-name">${escapeHtml(e.subject_name)}</div>` : ""}
+                                    <div class="slot-faculty">${facDisplay}</div>
+                                    ${roomDisplay}
+                                </div>
+                                ${overrideBadgeHtml}
+                            </td>
+                        `;
+                    });
+
+                    tbodyHtml += `</tr>`;
+                });
+            });
+
+            return `
+                <div class="routine-sheet mb-4">
+                    <div class="routine-sheet-header">
+                        <h3>Campus OS &mdash; Official Class Timetable</h3>
+                        <div class="routine-sheet-meta">
+                            Department: ${escapeHtml(tt.branch)} &bull; Year ${tt.year} &bull; Semester ${tt.semester} (${escapeHtml(tt.term || "Odd")} Sem)
+                            &bull; Academic Year: ${escapeHtml(tt.academic_year)}
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="college-routine-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 78px;">${escapeHtml((tt.term || "ODD").toUpperCase())}<br>SEM</th>
+                                    <th style="width: 58px;">Time &rarr;<br>Day &darr;</th>
+                                    ${periodHeadersHtml}
+                                </tr>
+                            </thead>
+                            <tbody>${tbodyHtml}</tbody>
+                        </table>
+                    </div>
+                    <div class="routine-print-footer">
+                        <div>Chairman, TTC</div>
+                        <div>HOD (${escapeHtml(tt.branch)})</div>
+                        <div>Principal</div>
+                    </div>
+                </div>
+            `;
+        })
+        .join("");
+}
+
+window.markStudentTimetableNotifsRead = async function () {
+    try {
+        await apiFetch("/api/timetable/notifications/mark-read", {
+            method: "POST",
+            body: JSON.stringify({}),
+        });
+        const banner = document.getElementById("studentTimetableAlerts");
+        if (banner) {
+            banner.hidden = true;
+            banner.innerHTML = "";
+        }
+    } catch (err) {
+        showAlert(err.message, "danger");
+    }
+};
 
 // ================= ACTIONS =================
 
@@ -527,10 +956,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     state.page = document.body.dataset.page || "";
     state.classId = document.body.dataset.classId ? Number(document.body.dataset.classId) : null;
 
-    const today = new Date().toISOString().split("T")[0];
-    const giveDateEl = document.getElementById("attGiveDate");
-    if (giveDateEl) giveDateEl.value = today;
-
     // Workspace tabs (in Class Workspace)
     document.querySelectorAll(".workspace-tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -546,23 +971,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         switchWorkspaceTab(initialHash);
     }
 
-    // Give Attendance (Self Check-In)
-    document.getElementById("giveAttendanceForm")?.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const classId = document.getElementById("attGiveClass").value;
-        const dateVal = document.getElementById("attGiveDate").value;
-        try {
-            const res = await apiFetch("/api/student/attendance", {
-                method: "POST",
-                body: JSON.stringify({ class_id: classId, date: dateVal }),
-            });
-            showAlert(res.message);
-            await loadAttendance();
-        } catch (err) {
-            showAlert(err.message, "danger");
-        }
-    });
-
     // Filters
     document.getElementById("attFilterDate")?.addEventListener("change", loadAttendance);
     document.getElementById("attClearFilter")?.addEventListener("click", () => {
@@ -573,8 +981,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("asgFilterStatus")?.addEventListener("change", renderAssignments);
     document.getElementById("noteSearch")?.addEventListener("input", renderNotes);
     document.getElementById("markSearch")?.addEventListener("input", renderExamMarks);
-    document.getElementById("adminNoticeSearch")?.addEventListener("input", renderNotices);
+    document.getElementById("adminNoticeSearch")?.addEventListener("input", () => {
+        renderNotices();
+        renderStudentTimetableNoticesSection();
+    });
     document.getElementById("examRoutineSearch")?.addEventListener("input", renderRoutines);
+    document.getElementById("stuTimetableDate")?.addEventListener("change", loadStudentStructuredTimetable);
+    document.getElementById("btnStuPrintRoutine")?.addEventListener("click", () => window.print());
 
     // Submit Assignment
     document.getElementById("submitAssignmentForm")?.addEventListener("submit", async (e) => {
@@ -602,6 +1015,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
         if (state.page === "student-dashboard") {
             await loadOverview();
+            // Dynamically refresh latest 3 notices when new notices arrive
+            setInterval(() => {
+                if (document.visibilityState === "visible") {
+                    refreshOverviewNotices();
+                }
+            }, 15000);
+            document.addEventListener("visibilitychange", () => {
+                if (document.visibilityState === "visible") {
+                    refreshOverviewNotices();
+                }
+            });
         } else if (state.page === "student-class") {
             await Promise.all([
                 loadAttendance(),
@@ -609,12 +1033,24 @@ document.addEventListener("DOMContentLoaded", async () => {
                 loadNotes(),
                 loadExamMarks(),
                 loadNotices(),
-                loadRoutines(),
             ]);
         } else if (state.page === "student-notices") {
             await loadNotices();
+            // Mark unread student notices & timetable notifications as read once opened
+            apiFetch("/api/notifications/mark-all-read", { method: "POST", body: JSON.stringify({}) })
+                .then(() => {
+                    if (typeof window.refreshCampusNotifications === "function") {
+                        window.refreshCampusNotifications();
+                    }
+                })
+                .catch(() => { });
         } else if (state.page === "student-routines") {
-            await loadRoutines();
+            await Promise.all([loadStudentStructuredTimetable(), loadRoutines()]);
+            // Silently mark unread timetable notifications as read once student views the updated timetable
+            apiFetch("/api/timetable/notifications/mark-read", {
+                method: "POST",
+                body: JSON.stringify({}),
+            }).catch(() => { });
         }
     } catch (err) {
         showAlert(err.message, "danger");

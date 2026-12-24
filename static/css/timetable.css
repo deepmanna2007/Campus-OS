@@ -1,0 +1,397 @@
+/* Campus OS — Automatic College Timetable & Print Styles */
+
+.routine-sheet {
+    background: #ffffff;
+    border: 1px solid var(--saas-border);
+    border-radius: var(--saas-radius-lg);
+    padding: 1.5rem;
+    box-shadow: var(--saas-shadow-xs);
+}
+
+.routine-sheet-header {
+    text-align: center;
+    margin-bottom: 1.1rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 2px solid #0f172a;
+}
+
+.routine-sheet-header h3 {
+    font-size: 1.2rem;
+    font-weight: 800;
+    margin: 0;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.routine-sheet-meta {
+    font-size: 0.85rem;
+    color: var(--saas-text-secondary);
+    margin-top: 0.25rem;
+    font-weight: 600;
+}
+
+.college-routine-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 0.78rem;
+}
+
+.college-routine-table th,
+.college-routine-table td {
+    border: 1.5px solid #334155;
+    padding: 0.45rem 0.35rem;
+    text-align: center;
+    vertical-align: middle;
+    word-wrap: break-word;
+}
+
+.college-routine-table thead th {
+    background: #f1f5f9;
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 0.74rem;
+    text-transform: none;
+    letter-spacing: 0;
+    padding: 0.45rem 0.3rem;
+}
+
+.routine-period-num {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.routine-period-time {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #475569;
+    margin-top: 2px;
+}
+
+.routine-section-cell {
+    background: #f8fafc;
+    font-weight: 800;
+    font-size: 0.76rem;
+    color: #0f172a;
+    width: 78px;
+    letter-spacing: 0.03em;
+}
+
+.routine-section-vertical {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    display: inline-block;
+    white-space: nowrap;
+    padding: 0.35rem 0;
+}
+
+.routine-day-cell {
+    background: #f8fafc;
+    font-weight: 800;
+    font-size: 0.78rem;
+    color: #0f172a;
+    width: 58px;
+    text-transform: uppercase;
+}
+
+.routine-break-cell {
+    background: #fef9c3 !important;
+    color: #854d0e;
+    font-weight: 800;
+    font-size: 1rem;
+    letter-spacing: 0.35em;
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    width: 48px;
+    user-select: none;
+}
+
+/* Editable Schedule Cells */
+.routine-slot-cell {
+    background: #ffffff;
+    cursor: pointer;
+    transition: background-color 0.14s ease, box-shadow 0.14s ease;
+    min-height: 62px;
+    position: relative;
+}
+
+.routine-slot-cell:hover {
+    background: #eff6ff;
+    box-shadow: inset 0 0 0 2px #2563eb;
+}
+
+.routine-slot-cell.readonly-cell {
+    cursor: default;
+}
+
+.routine-slot-cell.readonly-cell:hover {
+    box-shadow: none;
+    background: #ffffff;
+}
+
+.routine-slot-cell.cell-practical {
+    background: #f0fdf4;
+}
+
+.routine-slot-cell.cell-practical:hover {
+    background: #dcfce7;
+}
+
+.routine-slot-cell.cell-activity {
+    background: #f8fafc;
+    color: #475569;
+}
+
+.routine-slot-cell.cell-empty {
+    background: #fcfcfd;
+    color: #cbd5e1;
+}
+
+.routine-slot-cell.cell-substituted {
+    background: #fffbeb !important;
+    box-shadow: inset 0 0 0 2px #f59e0b;
+}
+
+.routine-slot-cell.cell-cancelled {
+    background: #fef2f2 !important;
+    box-shadow: inset 0 0 0 2px #ef4444;
+}
+
+.slot-code {
+    font-weight: 800;
+    font-size: 0.76rem;
+    color: #0f172a;
+    line-height: 1.2;
+}
+
+.slot-name {
+    font-size: 0.7rem;
+    color: #334155;
+    line-height: 1.2;
+    margin-top: 1px;
+}
+
+.slot-faculty {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #1d4ed8;
+    margin-top: 2px;
+}
+
+.slot-room {
+    display: inline-block;
+    font-size: 0.66rem;
+    font-weight: 600;
+    color: #475569;
+    background: #f1f5f9;
+    border-radius: 4px;
+    padding: 0 4px;
+    margin-top: 2px;
+}
+
+.slot-override-badge {
+    display: inline-block;
+    font-size: 0.62rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-top: 3px;
+}
+
+.badge-sub {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.badge-cancel {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.slot-strike {
+    text-decoration: line-through;
+    opacity: 0.65;
+}
+
+/* Signature Footer (Visible on Print / Export PDF) */
+.routine-print-footer {
+    display: none;
+    margin-top: 2.25rem;
+    padding-top: 1rem;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.routine-print-footer > div {
+    border-top: 1px solid #334155;
+    padding-top: 0.35rem;
+    min-width: 150px;
+    text-align: center;
+}
+
+/* Faculty Availability Toggle Grid */
+.avail-grid-table th,
+.avail-grid-table td {
+    text-align: center;
+    padding: 0.35rem;
+    font-size: 0.8rem;
+}
+
+.avail-slot-btn {
+    width: 100%;
+    padding: 0.35rem 0.25rem;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s ease;
+}
+
+.avail-slot-btn.slot-ok {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #065f46;
+}
+
+.avail-slot-btn.slot-blocked {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
+/* Notification Banner Items */
+.tt-notif-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 10px;
+    border: 1px solid var(--saas-border);
+    background: #ffffff;
+    margin-bottom: 0.5rem;
+}
+
+.tt-notif-item.notif-substitute {
+    border-left: 4px solid #f59e0b;
+    background: #fffdf5;
+}
+
+.tt-notif-item.notif-cancelled {
+    border-left: 4px solid #ef4444;
+    background: #fefafa;
+}
+
+.tt-notif-item.notif-published,
+.tt-notif-item.notif-permanent_update {
+    border-left: 4px solid #2563eb;
+    background: #f8fbff;
+}
+
+.tt-notif-item.notif-faculty_absence {
+    border-left: 4px solid #7c3aed;
+    background: #faf8ff;
+}
+
+/* ================= PRINT / PDF EXPORT STYLES ================= */
+@media print {
+    @page {
+        size: landscape;
+        margin: 10mm;
+    }
+
+    body.saas-body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .saas-navbar,
+    .saas-breadcrumb-bar,
+    .saas-page-header,
+    .workspace-tabs-wrap,
+    .no-print,
+    #alertHost,
+    .modal {
+        display: none !important;
+    }
+
+    .saas-main,
+    .container-xl {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    .routine-sheet {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+    }
+
+    .college-routine-table {
+        font-size: 9pt !important;
+    }
+
+    .routine-print-footer {
+        display: flex !important;
+    }
+}
+
+/* Real-Time Red-Flag Faculty Conflict Styles */
+.tt-red-flag-box {
+    background: #fef2f2;
+    border: 1px solid #fca5a5;
+    border-left: 4px solid #dc2626;
+    border-radius: 10px;
+    padding: 0.7rem 0.9rem;
+    color: #991b1b;
+    font-size: 0.84rem;
+}
+
+.tt-red-flag-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    padding: 0.25rem 0;
+    border-bottom: 1px dashed #fecaca;
+}
+
+.tt-red-flag-item:last-child {
+    border-bottom: none;
+}
+
+.tt-fac-select-conflict {
+    border-color: #dc2626 !important;
+    background-color: #fef2f2 !important;
+    color: #991b1b !important;
+    box-shadow: 0 0 0 0.15rem rgba(220, 38, 38, 0.2) !important;
+}
+
+.tt-inline-flag {
+    display: block;
+    margin-top: 0.2rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #dc2626;
+    line-height: 1.25;
+}
+
+.tt-cell-conflict {
+    background: #fee2e2 !important;
+    box-shadow: inset 0 0 0 2px #dc2626 !important;
+}
+
+.tt-badge-conflict {
+    background: #dc2626;
+    color: #ffffff;
+}

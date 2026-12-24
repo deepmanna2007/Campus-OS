@@ -5,293 +5,306 @@
 {% block role_chip_class %}chip-primary{% endblock %}
 {% block role_label %}Admin{% endblock %}
 {% block user_role_subtitle %}System Administrator{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
+{% block user_menu_extra %}{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {% block body_attrs %}data-page="admin-dashboard"{% endblock %}
 
 {% block nav_links %}
-    <a href="{{ url_for('admin_dashboard') }}" class="saas-nav-item active">
-        <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
-    </a>
-    <div class="dropdown">
-        <button class="saas-nav-item dropdown-toggle" type="button" data-bs-toggle="dropdown">
-            <i class="bi bi-layers"></i><span>Modules</span>
-        </button>
-        <ul class="dropdown-menu saas-dropdown mt-2">
-            {% for slug, meta in all_modules.items() %}
-                <li>
-                    <a class="dropdown-item" href="{{ url_for('admin_module_workspace', module=slug) }}">
-                        <i class="bi {{ meta.icon }} me-2 text-primary"></i>{{ meta.title }}
-                    </a>
-                </li>
-            {% endfor %}
-        </ul>
-    </div>
-    <a href="{{ url_for('admin_module_workspace', module='classes') }}" class="saas-nav-item">
-        <i class="bi bi-journal-bookmark"></i><span>Classes</span>
-    </a>
-    <a href="{{ url_for('admin_module_workspace', module='notices') }}" class="saas-nav-item">
-        <i class="bi bi-megaphone"></i><span>Notices</span>
-    </a>
+<a href="{{ url_for('admin_dashboard') }}" class="saas-nav-item active">
+    <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+</a>
+<div class="dropdown">
+    <button class="saas-nav-item dropdown-toggle" type="button" data-bs-toggle="dropdown">
+        <i class="bi bi-layers"></i><span>Modules</span>
+    </button>
+    <ul class="dropdown-menu saas-dropdown mt-2">
+        {% for slug, meta in all_modules.items() %}
+        {% if slug != 'notices' %}
+        <li>
+            <a class="dropdown-item" href="{{ url_for('admin_module_workspace', module=slug) }}">
+                <i class="bi {{ meta.icon }} me-2 text-primary"></i>{{ meta.title }}
+            </a>
+        </li>
+        {% endif %}
+        {% endfor %}
+    </ul>
+</div>
+<a href="{{ url_for('admin_module_workspace', module='notices') }}" class="saas-nav-item">
+    <i class="bi bi-megaphone"></i><span>Notices</span>
+</a>
 {% endblock %}
 
 {% block mobile_nav_links %}
-    <a class="dropdown-item active" href="{{ url_for('admin_dashboard') }}"><i class="bi bi-grid-1x2 me-2"></i>Dashboard</a>
-    <div class="dropdown-divider"></div>
-    <h6 class="dropdown-header">Management Modules</h6>
-    {% for slug, meta in all_modules.items() %}
-        <a class="dropdown-item" href="{{ url_for('admin_module_workspace', module=slug) }}">
-            <i class="bi {{ meta.icon }} me-2"></i>{{ meta.title }}
-        </a>
-    {% endfor %}
+<a class="dropdown-item active" href="{{ url_for('admin_dashboard') }}"><i class="bi bi-grid-1x2 me-2"></i>Dashboard</a>
+<div class="dropdown-divider"></div>
+<h6 class="dropdown-header">Management Modules</h6>
+{% for slug, meta in all_modules.items() %}
+<a class="dropdown-item" href="{{ url_for('admin_module_workspace', module=slug) }}">
+    <i class="bi {{ meta.icon }} me-2"></i>{{ meta.title }}
+</a>
+{% endfor %}
 {% endblock %}
 
 {% block content %}
-    <!-- Page Header + Quick Actions -->
-    <div class="saas-page-header">
-        <div>
-            <h1 class="saas-page-title">Management Overview</h1>
-            <p class="saas-page-subtitle">Welcome, {{ username }}. Select any management module or class to open its dedicated workspace.</p>
-        </div>
-        <div class="quick-action-bar">
-            <button type="button" class="saas-action-btn primary" id="quickAddStudentBtn">
-                <i class="bi bi-person-plus"></i><span>Add Student</span>
-            </button>
-            <button type="button" class="saas-action-btn" id="quickAddFacultyBtn">
-                <i class="bi bi-person-badge"></i><span>Add Faculty</span>
-            </button>
-            <button type="button" class="saas-action-btn" id="quickAddClassBtn">
-                <i class="bi bi-journal-plus"></i><span>Create Class</span>
-            </button>
-            <button type="button" class="saas-action-btn" id="quickCreateTimetableBtn">
-                <i class="bi bi-calendar-plus"></i><span>Create Timetable</span>
-            </button>
-        </div>
+<!-- Page Header + Quick Actions -->
+<div class="saas-page-header">
+    <div>
+        <h1 class="saas-page-title">Management Overview</h1>
+        <p class="saas-page-subtitle">Welcome, {{ username }}. Select any management module or class to open its
+            dedicated workspace.</p>
     </div>
-
-    <!-- Top KPI Row -->
-    <div class="row g-3 mb-4">
-        <div class="col-sm-6 col-xl-3">
-            <a href="{{ url_for('admin_module_workspace', module='students') }}" class="kpi-card kpi-clickable">
-                <div>
-                    <div class="kpi-label">Total Students</div>
-                    <div class="kpi-value" id="statStudents">0</div>
-                </div>
-                <span class="kpi-icon kpi-icon-blue"><i class="bi bi-people-fill"></i></span>
-            </a>
-        </div>
-        <div class="col-sm-6 col-xl-3">
-            <a href="{{ url_for('admin_module_workspace', module='faculty') }}" class="kpi-card kpi-clickable">
-                <div>
-                    <div class="kpi-label">Total Faculty</div>
-                    <div class="kpi-value" id="statFaculty">0</div>
-                </div>
-                <span class="kpi-icon kpi-icon-emerald"><i class="bi bi-person-video3"></i></span>
-            </a>
-        </div>
-        <div class="col-sm-6 col-xl-3">
-            <a href="{{ url_for('admin_module_workspace', module='departments') }}" class="kpi-card kpi-clickable">
-                <div>
-                    <div class="kpi-label">Departments</div>
-                    <div class="kpi-value" id="statDepartments">0</div>
-                </div>
-                <span class="kpi-icon kpi-icon-violet"><i class="bi bi-diagram-3-fill"></i></span>
-            </a>
-        </div>
-        <div class="col-sm-6 col-xl-3">
-            <a href="{{ url_for('admin_module_workspace', module='classrooms') }}" class="kpi-card kpi-clickable">
-                <div>
-                    <div class="kpi-label">Classrooms</div>
-                    <div class="kpi-value" id="statClassrooms">0</div>
-                </div>
-                <span class="kpi-icon kpi-icon-amber"><i class="bi bi-door-open-fill"></i></span>
-            </a>
-        </div>
+    <div class="quick-action-bar">
+        <button type="button" class="saas-action-btn primary" id="quickAddStudentBtn">
+            <i class="bi bi-person-plus"></i><span>Add Student</span>
+        </button>
+        <button type="button" class="saas-action-btn" id="quickAddFacultyBtn">
+            <i class="bi bi-person-badge"></i><span>Add Faculty</span>
+        </button>
+        <button type="button" class="saas-action-btn" id="quickAddClassBtn">
+            <i class="bi bi-journal-plus"></i><span>Create Class</span>
+        </button>
+        <a href="{{ url_for('admin_module_workspace', module='timetable') }}" class="saas-action-btn">
+            <i class="bi bi-cpu"></i><span>Timetable Generator</span>
+        </a>
     </div>
+</div>
 
-    <!-- MANAGEMENT MODULES HUB -->
-    <section class="mb-4">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+<!-- Top KPI Row -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a href="{{ url_for('admin_module_workspace', module='students') }}" class="kpi-card kpi-clickable">
             <div>
-                <h2 class="h5 fw-bold mb-0">Management Modules</h2>
-                <p class="text-muted small mb-0">Open a dedicated workspace for each administrative area.</p>
+                <div class="kpi-label">Total Students</div>
+                <div class="kpi-value" id="statStudents">0</div>
             </div>
-            <span class="badge bg-light text-secondary border px-3 py-2">
-                <i class="bi bi-clipboard-check me-1 text-primary"></i>Attendance Rate: <strong id="statAttendanceRate">0%</strong>
-            </span>
+            <span class="kpi-icon kpi-icon-blue"><i class="bi bi-people-fill"></i></span>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="{{ url_for('admin_module_workspace', module='faculty') }}" class="kpi-card kpi-clickable">
+            <div>
+                <div class="kpi-label">Total Faculty</div>
+                <div class="kpi-value" id="statFaculty">0</div>
+            </div>
+            <span class="kpi-icon kpi-icon-emerald"><i class="bi bi-person-video3"></i></span>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="{{ url_for('admin_module_workspace', module='departments') }}" class="kpi-card kpi-clickable">
+            <div>
+                <div class="kpi-label">Departments</div>
+                <div class="kpi-value" id="statDepartments">0</div>
+            </div>
+            <span class="kpi-icon kpi-icon-violet"><i class="bi bi-diagram-3-fill"></i></span>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="{{ url_for('admin_module_workspace', module='classrooms') }}" class="kpi-card kpi-clickable">
+            <div>
+                <div class="kpi-label">Classrooms</div>
+                <div class="kpi-value" id="statClassrooms">0</div>
+            </div>
+            <span class="kpi-icon kpi-icon-amber"><i class="bi bi-door-open-fill"></i></span>
+        </a>
+    </div>
+</div>
+
+<!-- MANAGEMENT MODULES HUB -->
+<section class="mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div>
+            <h2 class="h5 fw-bold mb-0">Management Modules</h2>
+            <p class="text-muted small mb-0">Open a dedicated workspace for each administrative area.</p>
+        </div>
+        <span class="badge bg-light text-secondary border px-3 py-2">
+            <i class="bi bi-clipboard-check me-1 text-primary"></i>Attendance Rate: <strong
+                id="statAttendanceRate">0%</strong>
+        </span>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-sm-6 col-lg-4">
+            <a href="{{ url_for('admin_module_workspace', module='students') }}" class="workspace-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <span class="kpi-icon kpi-icon-blue"><i class="bi bi-people"></i></span>
+                    <span class="badge bg-light text-dark border" id="modCountStudents">0 records</span>
+                </div>
+                <h3 class="workspace-card-title">Students</h3>
+                <p class="workspace-card-desc">Manage student admissions, academic details, departments, and
+                    credentials.</p>
+                <div class="workspace-card-footer">
+                    <span>Directory &amp; Profiles</span>
+                    <span class="workspace-card-cta">Open <i class="bi bi-arrow-right"></i></span>
+                </div>
+            </a>
         </div>
 
-        <div class="row g-3">
-            <div class="col-sm-6 col-lg-4">
-                <a href="{{ url_for('admin_module_workspace', module='students') }}" class="workspace-card">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <span class="kpi-icon kpi-icon-blue"><i class="bi bi-people"></i></span>
-                        <span class="badge bg-light text-dark border" id="modCountStudents">0 records</span>
-                    </div>
-                    <h3 class="workspace-card-title">Students</h3>
-                    <p class="workspace-card-desc">Manage student admissions, academic details, departments, and credentials.</p>
-                    <div class="workspace-card-footer">
-                        <span>Directory &amp; Profiles</span>
-                        <span class="workspace-card-cta">Open <i class="bi bi-arrow-right"></i></span>
-                    </div>
-                </a>
-            </div>
-
-            <div class="col-sm-6 col-lg-4">
-                <a href="{{ url_for('admin_module_workspace', module='faculty') }}" class="workspace-card">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <span class="kpi-icon kpi-icon-emerald"><i class="bi bi-person-video3"></i></span>
-                        <span class="badge bg-light text-dark border" id="modCountFaculty">0 records</span>
-                    </div>
-                    <h3 class="workspace-card-title">Faculty</h3>
-                    <p class="workspace-card-desc">Maintain faculty profiles, designations, contact details, and HOD roles.</p>
-                    <div class="workspace-card-footer">
-                        <span>Academic Staff</span>
-                        <span class="workspace-card-cta">Open <i class="bi bi-arrow-right"></i></span>
-                    </div>
-                </a>
-            </div>
-
-            <div class="col-sm-6 col-lg-4">
-                <a href="{{ url_for('admin_module_workspace', module='departments') }}" class="workspace-card">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <span class="kpi-icon kpi-icon-violet"><i class="bi bi-diagram-3"></i></span>
-                        <span class="badge bg-light text-dark border" id="modCountDepartments">0 active</span>
-                    </div>
-                    <h3 class="workspace-card-title">Departments</h3>
-                    <p class="workspace-card-desc">Configure academic departments, assign HODs, and view per-department counts.</p>
-                    <div class="workspace-card-footer">
-                        <span>Academic Structure</span>
-                        <span class="workspace-card-cta">Open <i class="bi bi-arrow-right"></i></span>
-                    </div>
-                </a>
-            </div>
-
-            <div class="col-sm-6 col-lg-4">
-                <a href="{{ url_for('admin_module_workspace', module='classrooms') }}" class="workspace-card">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <span class="kpi-icon kpi-icon-amber"><i class="bi bi-door-open"></i></span>
-                        <span class="badge bg-light text-dark border" id="modCountClassrooms">0 rooms</span>
-                    </div>
-                    <h3 class="workspace-card-title">Classrooms</h3>
-                    <p class="workspace-card-desc">Track lecture halls, laboratories, seating capacities, and room status.</p>
-                    <div class="workspace-card-footer">
-                        <span>Campus Facilities</span>
-                        <span class="workspace-card-cta">Open <i class="bi bi-arrow-right"></i></span>
-                    </div>
-                </a>
-            </div>
-
-            <div class="col-sm-6 col-lg-4">
-                <a href="{{ url_for('admin_module_workspace', module='classes') }}" class="workspace-card">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <span class="kpi-icon kpi-icon-blue"><i class="bi bi-journal-bookmark"></i></span>
-                        <span class="badge bg-light text-dark border" id="modCountClasses">0 classes</span>
-                    </div>
-                    <h3 class="workspace-card-title">Classes &amp; Enrollments</h3>
-                    <p class="workspace-card-desc">Create courses, assign instructors, enroll students, and open class workspaces.</p>
-                    <div class="workspace-card-footer">
-                        <span>Course Management</span>
-                        <span class="workspace-card-cta">Open <i class="bi bi-arrow-right"></i></span>
-                    </div>
-                </a>
-            </div>
-
-            <div class="col-sm-6 col-lg-4">
-                <a href="{{ url_for('admin_module_workspace', module='timetable') }}" class="workspace-card">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <span class="kpi-icon kpi-icon-emerald"><i class="bi bi-calendar-week"></i></span>
-                        <span class="badge bg-light text-dark border" id="modCountTimetable">0 slots</span>
-                    </div>
-                    <h3 class="workspace-card-title">Timetable</h3>
-                    <p class="workspace-card-desc">Build weekly class schedules with automatic room-conflict validation.</p>
-                    <div class="workspace-card-footer">
-                        <span>Weekly Scheduling</span>
-                        <span class="workspace-card-cta">Open <i class="bi bi-arrow-right"></i></span>
-                    </div>
-                </a>
-            </div>
-
-            <div class="col-sm-6 col-lg-4">
-                <a href="{{ url_for('admin_module_workspace', module='attendance') }}" class="workspace-card">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <span class="kpi-icon kpi-icon-violet"><i class="bi bi-clipboard-data"></i></span>
-                        <span class="badge bg-light text-dark border" id="modCountAttendance">0 logs</span>
-                    </div>
-                    <h3 class="workspace-card-title">Attendance</h3>
-                    <p class="workspace-card-desc">Review campus-wide attendance analytics, student percentages, and mark sessions.</p>
-                    <div class="workspace-card-footer">
-                        <span>Presence Tracking</span>
-                        <span class="workspace-card-cta">Open <i class="bi bi-arrow-right"></i></span>
-                    </div>
-                </a>
-            </div>
-
-            <div class="col-sm-6 col-lg-4">
-                <a href="{{ url_for('admin_module_workspace', module='examinations') }}" class="workspace-card">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <span class="kpi-icon kpi-icon-rose"><i class="bi bi-calendar2-check"></i></span>
-                        <span class="badge bg-light text-dark border" id="modCountExams">0 exams</span>
-                    </div>
-                    <h3 class="workspace-card-title">Examinations</h3>
-                    <p class="workspace-card-desc">Schedule examination timetables and inspect faculty-recorded student marks.</p>
-                    <div class="workspace-card-footer">
-                        <span>Exams &amp; Results</span>
-                        <span class="workspace-card-cta">Open <i class="bi bi-arrow-right"></i></span>
-                    </div>
-                </a>
-            </div>
-
-            <div class="col-sm-6 col-lg-4">
-                <a href="{{ url_for('admin_module_workspace', module='notices') }}" class="workspace-card">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <span class="kpi-icon kpi-icon-amber"><i class="bi bi-megaphone"></i></span>
-                        <span class="badge bg-light text-dark border" id="modCountNotices">0 notices</span>
-                    </div>
-                    <h3 class="workspace-card-title">Notices</h3>
-                    <p class="workspace-card-desc">Publish official announcements targeted to all users, faculty, or students.</p>
-                    <div class="workspace-card-footer">
-                        <span>Communications</span>
-                        <span class="workspace-card-cta">Open <i class="bi bi-arrow-right"></i></span>
-                    </div>
-                </a>
-            </div>
-        </div>
-    </section>
-
-    <!-- Bottom Row: Active Class Workspaces & Recent Notices -->
-    <div class="row g-4">
-        <div class="col-lg-7">
-            <div class="saas-card h-100">
-                <div class="saas-card-header">
-                    <h2 class="saas-card-title">Active Class Workspaces</h2>
-                    <a href="{{ url_for('admin_module_workspace', module='classes') }}" class="small fw-semibold text-decoration-none">Manage all</a>
+        <div class="col-sm-6 col-lg-4">
+            <a href="{{ url_for('admin_module_workspace', module='faculty') }}" class="workspace-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <span class="kpi-icon kpi-icon-emerald"><i class="bi bi-person-video3"></i></span>
+                    <span class="badge bg-light text-dark border" id="modCountFaculty">0 records</span>
                 </div>
-                <div class="saas-card-body">
-                    <div id="overviewClassesGrid" class="row g-2">
-                        <div class="col-12 text-muted small">Loading classes...</div>
-                    </div>
+                <h3 class="workspace-card-title">Faculty</h3>
+                <p class="workspace-card-desc">Maintain faculty profiles, designations, contact details, and HOD roles.
+                </p>
+                <div class="workspace-card-footer">
+                    <span>Academic Staff</span>
+                    <span class="workspace-card-cta">Open <i class="bi bi-arrow-right"></i></span>
                 </div>
-            </div>
+            </a>
         </div>
 
-        <div class="col-lg-5">
-            <div class="saas-card h-100">
-                <div class="saas-card-header">
-                    <h2 class="saas-card-title">Recent Notices</h2>
-                    <a href="{{ url_for('admin_module_workspace', module='notices') }}" class="small fw-semibold text-decoration-none">Manage notices</a>
+        <div class="col-sm-6 col-lg-4">
+            <a href="{{ url_for('admin_module_workspace', module='departments') }}" class="workspace-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <span class="kpi-icon kpi-icon-violet"><i class="bi bi-diagram-3"></i></span>
+                    <span class="badge bg-light text-dark border" id="modCountDepartments">0 active</span>
                 </div>
-                <div class="saas-card-body">
-                    <div id="overviewNoticesList" class="small text-muted">Loading notices...</div>
+                <h3 class="workspace-card-title">Departments</h3>
+                <p class="workspace-card-desc">Configure academic departments, assign HODs, and view per-department
+                    counts.</p>
+                <div class="workspace-card-footer">
+                    <span>Academic Structure</span>
+                    <span class="workspace-card-cta">Open <i class="bi bi-arrow-right"></i></span>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-sm-6 col-lg-4">
+            <a href="{{ url_for('admin_module_workspace', module='classrooms') }}" class="workspace-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <span class="kpi-icon kpi-icon-amber"><i class="bi bi-door-open"></i></span>
+                    <span class="badge bg-light text-dark border" id="modCountClassrooms">0 rooms</span>
+                </div>
+                <h3 class="workspace-card-title">Classrooms</h3>
+                <p class="workspace-card-desc">Track lecture halls, laboratories, seating capacities, and room status.
+                </p>
+                <div class="workspace-card-footer">
+                    <span>Campus Facilities</span>
+                    <span class="workspace-card-cta">Open <i class="bi bi-arrow-right"></i></span>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-sm-6 col-lg-4">
+            <a href="{{ url_for('admin_module_workspace', module='classes') }}" class="workspace-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <span class="kpi-icon kpi-icon-blue"><i class="bi bi-journal-bookmark"></i></span>
+                    <span class="badge bg-light text-dark border" id="modCountClasses">0 classes</span>
+                </div>
+                <h3 class="workspace-card-title">Classes &amp; Enrollments</h3>
+                <p class="workspace-card-desc">Create courses, assign instructors, enroll students, and open class
+                    workspaces.</p>
+                <div class="workspace-card-footer">
+                    <span>Course Management</span>
+                    <span class="workspace-card-cta">Open <i class="bi bi-arrow-right"></i></span>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-sm-6 col-lg-4">
+            <a href="{{ url_for('admin_module_workspace', module='timetable') }}" class="workspace-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <span class="kpi-icon kpi-icon-emerald"><i class="bi bi-calendar-week"></i></span>
+                    <span class="badge bg-light text-dark border" id="modCountTimetable">0 slots</span>
+                </div>
+                <h3 class="workspace-card-title">Timetable</h3>
+                <p class="workspace-card-desc">Build weekly class schedules with automatic room-conflict validation.</p>
+                <div class="workspace-card-footer">
+                    <span>Weekly Scheduling</span>
+                    <span class="workspace-card-cta">Open <i class="bi bi-arrow-right"></i></span>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-sm-6 col-lg-4">
+            <a href="{{ url_for('admin_module_workspace', module='attendance') }}" class="workspace-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <span class="kpi-icon kpi-icon-violet"><i class="bi bi-clipboard-data"></i></span>
+                    <span class="badge bg-light text-dark border" id="modCountAttendance">0 logs</span>
+                </div>
+                <h3 class="workspace-card-title">Attendance</h3>
+                <p class="workspace-card-desc">Review campus-wide attendance analytics, records, and student
+                    percentages.</p>
+                <div class="workspace-card-footer">
+                    <span>Presence Tracking</span>
+                    <span class="workspace-card-cta">Open <i class="bi bi-arrow-right"></i></span>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-sm-6 col-lg-4">
+            <a href="{{ url_for('admin_module_workspace', module='examinations') }}" class="workspace-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <span class="kpi-icon kpi-icon-rose"><i class="bi bi-calendar2-check"></i></span>
+                    <span class="badge bg-light text-dark border" id="modCountExams">0 exams</span>
+                </div>
+                <h3 class="workspace-card-title">Examinations</h3>
+                <p class="workspace-card-desc">Schedule examination timetables and inspect faculty-recorded student
+                    marks.</p>
+                <div class="workspace-card-footer">
+                    <span>Exams &amp; Results</span>
+                    <span class="workspace-card-cta">Open <i class="bi bi-arrow-right"></i></span>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-sm-6 col-lg-4">
+            <a href="{{ url_for('admin_module_workspace', module='notices') }}" class="workspace-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <span class="kpi-icon kpi-icon-amber"><i class="bi bi-megaphone"></i></span>
+                    <span class="badge bg-light text-dark border" id="modCountNotices">0 notices</span>
+                </div>
+                <h3 class="workspace-card-title">Notices</h3>
+                <p class="workspace-card-desc">Publish official announcements targeted to all users, faculty, or
+                    students.</p>
+                <div class="workspace-card-footer">
+                    <span>Communications</span>
+                    <span class="workspace-card-cta">Open <i class="bi bi-arrow-right"></i></span>
+                </div>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Bottom Row: Active Class Workspaces & Recent Notices -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="saas-card h-100">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">Active Class Workspaces</h2>
+                <a href="{{ url_for('admin_module_workspace', module='classes') }}"
+                    class="small fw-semibold text-decoration-none">Manage all</a>
+            </div>
+            <div class="saas-card-body">
+                <div id="overviewClassesGrid" class="row g-2">
+                    <div class="col-12 text-muted small">Loading classes...</div>
                 </div>
             </div>
         </div>
     </div>
+
+    <div class="col-lg-5">
+        <div class="saas-card h-100">
+            <div class="saas-card-header">
+                <h2 class="saas-card-title">Recent Notices</h2>
+                <a href="{{ url_for('admin_module_workspace', module='notices') }}"
+                    class="small fw-semibold text-decoration-none">Manage notices</a>
+            </div>
+            <div class="saas-card-body">
+                <div id="overviewNoticesList" class="small text-muted">Loading notices...</div>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block modals %}
-    {% include "_admin_modals.html" %}
+{% include "_admin_modals.html" %}
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin.js') }}?v=12"></script>
 {% endblock %}

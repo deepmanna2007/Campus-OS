@@ -60,7 +60,7 @@
     <div class="saas-page-header">
         <div>
             <h1 class="saas-page-title">Admin Notices</h1>
-            <p class="saas-page-subtitle">Official college-wide announcements published by the Administration.</p>
+            <p class="saas-page-subtitle">Official college-wide announcements and timetable updates published by the Administration.</p>
         </div>
     </div>
 
@@ -79,5 +79,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/student.js') }}"></script>
+<script src="{{ url_for('static', filename='js/student.js') }}?v=13"></script>
 {% endblock %}
