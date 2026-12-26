@@ -1,174 +1,363 @@
-# Campus OS — Engineering College Automation & Scheduling System
+# Campus OS
 
-Campus OS is a role-based academic management and scheduling web application built with **Flask**, **SQLAlchemy / SQLite**, and **Google OR-Tools (CP-SAT)**. It provides a public college portal and dedicated workspaces for **Administrators**, **Faculty**, and **Students**, including conflict-free automatic class timetable generation, examination scheduling, targeted notifications, and class-level academic workflows.
-
----
-
-## Core Features & Modules
-
-### Public Portal (`/`) & Role-Based Authentication (`/login`)
-- Public single-page landing portal (**Home**, **About**, **Features**, **Contact Us**) with role-based feature previews.
-- Separate authenticated sessions and role-based access control for **Admin**, **Faculty**, and **Student** accounts.
-
-### Admin Portal (`/admin-dashboard`)
-- **People & Academic Structure:** Full CRUD management for **Students** (including mandatory student ID, phone number, department, academic year, year, semester, and section assignment), **Faculty**, **Departments**, **Classrooms & Labs**, **Classes**, and **Enrollments**.
-- **Automatic Class Timetable Generator (`/admin/timetable`):**
-  - Powered by **Google OR-Tools CP-SAT Solver** for conflict-free multi-section scheduling.
-  - Configurable academic year, branch, year, semester, multiple sections, working days, period timings, breaks, and subjects with required lectures per week.
-  - Interactive box-grid timetable view supporting manual cell editing even after publication, room/faculty conflict validation, print/PDF export, and deletion.
-  - Publishes section-targeted timetables and sends concise, change-only update notifications to affected students and assigned faculty.
-- **Examination Schedule Management (`/admin/examinations`):**
-  - Create, edit, publish, and delete examination schedules by academic year, branch, and semester.
-  - Supports multiple examinations on the same day and multiple assigned faculty members per examination.
-  - Uses exact start/end time-overlap conflict detection so rooms and faculty can be reused at non-overlapping times on the same date.
-  - Sends targeted publication and change notifications only to affected students and assigned faculty.
-- **Attendance & Examination Records:** Review college-wide attendance summaries and recorded student exam marks.
-- **Admin Notices (`/admin/notices`):** Publish, edit, and delete official announcements targeted to `Students` or `Faculty`.
-
-### Faculty Portal (`/faculty-dashboard`)
-- **Dedicated Class Workspaces (`/faculty/classes/<id>`):**
-  - **Take Attendance:** Mark and update daily `Present` / `Absent` attendance for enrolled students and view attendance percentages and history.
-  - **Manage Assignments & Submissions:** Create, edit, and delete assignments with optional attachments, and review/download student submissions.
-  - **Upload Study Notes:** Share downloadable study materials (PDF, DOC/DOCX, PPT/PPTX, XLS/XLSX, TXT, images, ZIP) with enrolled students.
-  - **Evaluate Exam Marks:** Create exams with full marks once per class, enter student-wise marks and remarks, and upload checked exam copies.
-  - **Post Class Notices:** Publish, edit, and delete notices visible only to students enrolled in that specific class.
-- **Published Class Timetable & Exam Duties (`/faculty/timetable`):**
-  - View published box-grid class timetables for all sections where the faculty member is assigned to teach (with own teaching periods highlighted).
-  - View assigned examination duties with search and print/PDF export.
-- **Admin Notices (`/faculty/admin-notices`):** View official administrative announcements along with targeted class timetable and examination schedule updates.
-
-### Student Portal (`/student-dashboard`)
-- **Dedicated Class Workspaces (`/student/classes/<id>`):**
-  - **Attendance:** View overall and class-wise attendance percentages and date-by-date records.
-  - **Assignments:** View faculty assignments, download instructions, and submit or resubmit work.
-  - **Study Notes:** Browse and download class study materials.
-  - **Class Notices:** View notices posted specifically by the faculty assigned to that class.
-  - **Exam Marks & Copies:** View recorded exam scores, remarks, and download checked exam copies.
-- **Timetable (`/student/timetable`):**
-  - View the latest section-specific published class timetable in a structured box-grid layout.
-  - View Admin-published examination schedules for the student's academic year/branch/semester, with print/PDF export.
-- **Notices (`/student/notices`):** View official Admin notices and section/year-specific class timetable and examination schedule update cards with direct links to the Timetable page.
+Campus OS is a role-based academic management and scheduling web application designed for engineering colleges. It brings administrators, faculty, and students into a single platform to manage classes, attendance, coursework, notices, examination schedules, and conflict-free class timetables.
 
 ---
 
-## Technologies & Tools
+## About the Project
 
-- **Backend:** Python 3, Flask, Flask-SQLAlchemy, SQLAlchemy, SQLite, Google OR-Tools (`ortools`), python-dotenv, Werkzeug
-- **Frontend:** HTML5, CSS3, Bootstrap 5, Bootstrap Icons, Vanilla JavaScript
+Engineering colleges often rely on disconnected spreadsheets, manual timetables, and paper notices to coordinate daily academic operations. This fragmentation leads to scheduling clashes, delayed communication, and scattered academic records.
+
+Campus OS addresses these challenges by providing a unified web portal with separate role-based workspaces for Administrators, Faculty, and Students. It automates multi-section class timetable generation using constraint programming (Google OR-Tools CP-SAT), validates examination schedules for exact time-overlap conflicts, and delivers targeted updates to affected students and faculty.
 
 ---
 
-## Project Structure
+## Key Features
 
-```text
-├── app.py                              # Flask app, database models, auth, core routes & APIs
-├── timetable_engine.py                 # Google OR-Tools CP-SAT automatic timetable solver
-├── timetable_routes.py                 # Class timetable APIs, editing, publishing & notifications
-├── exam_routes.py                      # Examination schedule APIs, overlap validation & notifications
-├── requirements.txt                    # Python package dependencies
-├── .env.example                        # Sample environment variable template
-├── .gitignore                          # Excludes virtual envs, secrets, local DB & uploads
-├── templates/
-│   ├── saas_base.html                  # Shared authenticated portal layout & navbar
-│   ├── dashboard.html                  # Public landing page
-│   ├── login.html                      # Role-based login page
-│   ├── admin.html                      # Admin overview dashboard
-│   ├── admin_module.html               # Admin module views (students, faculty, timetable, exams, etc.)
-│   ├── admin_class.html                # Admin class workspace
-│   ├── _admin_modals.html              # Shared Admin CRUD modals
-│   ├── _timetable_workspace.html       # Admin class timetable generator & editor workspace
-│   ├── _exam_workspace.html            # Admin examination schedule workspace
-│   ├── faculty.html                    # Faculty overview dashboard
-│   ├── faculty_class.html              # Faculty class workspace
-│   ├── faculty_notices.html            # Faculty admin notices & schedule updates view
-│   ├── faculty_timetable.html          # Faculty published class timetable & exam duties view
-│   ├── student.html                    # Student overview dashboard
-│   ├── student_class.html              # Student class workspace
-│   ├── student_notices.html            # Student admin notices & schedule updates view
-│   ├── student_routines.html           # Student class timetable & exam schedule view
-│   ├── 404.html                        # 404 error page
-│   └── 500.html                        # 500 error page
-└── static/
-    ├── css/                            # Portal, dashboard, login, and timetable stylesheets
-    └── js/                             # Client-side controllers (admin, faculty, student, timetable, exams, badges)
+### Student Features
+- View assigned classes and open dedicated class workspaces.
+- Check overall and subject-wise attendance percentages along with date-by-date records.
+- View faculty assignments, download instructions, and submit or resubmit coursework.
+- Browse and download study notes and reference materials uploaded for enrolled classes.
+- View recorded exam marks, faculty remarks, and download checked exam copies.
+- Read class-specific notices posted by assigned faculty inside each class workspace.
+- View official administrative notices along with section-specific class timetable and examination schedule updates.
+- Access the latest published box-grid class timetable and examination schedule with print/PDF support.
+
+### Faculty Features
+- Access dedicated workspaces for every assigned class.
+- Record and update daily student attendance (`Present` / `Absent`) and review attendance summaries.
+- Create, edit, and delete assignments with attachments, and review or download student submissions.
+- Upload and manage downloadable study notes for enrolled students.
+- Create class exams with configured full marks, enter student-wise marks and remarks, and upload checked exam copies.
+- Publish, edit, and delete notices targeted specifically to students enrolled in an assigned class.
+- View published class timetables for assigned sections (with own teaching periods highlighted) and assigned examination duties.
+- Receive administrative notices and targeted notifications whenever assigned timetables or examination schedules are published or updated.
+
+### Administrator Features
+- Manage Student, Faculty, Department, Classroom/Lab, Class, and Student Enrollment records (full CRUD).
+- Assign students to academic years, years, semesters, and specific sections (`SEC-A`, `SEC-B`, etc.).
+- Generate conflict-free multi-section weekly class timetables automatically using Google OR-Tools CP-SAT based on subjects, lectures per week, sections, working days, period timings, and breaks.
+- Edit published class timetables directly in the timetable grid with real-time room and faculty conflict validation, print/PDF export, and change-only notifications to affected students and faculty.
+- Create, edit, publish, and delete examination schedules supporting multiple same-day exams, multiple invigilating faculty per exam, and exact start/end time-overlap validation.
+- Review college-wide attendance records and recorded student exam marks.
+- Publish, edit, and delete official notices targeted to Students or Faculty.
+
+---
+
+## Technology Stack
+
+| Layer | Technologies & Libraries |
+| :--- | :--- |
+| **Frontend** | HTML5, CSS3, Bootstrap 5, Bootstrap Icons, Vanilla JavaScript, Jinja2 Templates |
+| **Backend Framework** | Python, Flask |
+| **Database** | SQLite |
+| **ORM** | SQLAlchemy, Flask-SQLAlchemy |
+| **Timetable Optimization** | Google OR-Tools (CP-SAT Solver) |
+| **Supporting Libraries** | Werkzeug, python-dotenv, Gunicorn |
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart TB
+    subgraph Users["User Roles"]
+        S["Student"]
+        F["Faculty"]
+        A["Administrator"]
+    end
+
+    subgraph Frontend["Presentation Layer"]
+        UI["Jinja2 HTML Templates + Bootstrap 5 + CSS"]
+        JS["Client-Side JS Controllers (Fetch API)"]
+    end
+
+    subgraph Backend["Flask Application Layer"]
+        Core["app.py (Auth, Core Views & REST APIs)"]
+        TT["timetable_routes.py (Class Timetable APIs)"]
+        EX["exam_routes.py (Exam Schedule APIs)"]
+    end
+
+    subgraph Logic["Business Logic & Scheduling Engine"]
+        Auth["Session & Role Access Control"]
+        Solver["timetable_engine.py (OR-Tools CP-SAT Solver)"]
+        Valid["Conflict Validation & Notification Dispatcher"]
+    end
+
+    subgraph Storage["Data & File Persistence"]
+        ORM["SQLAlchemy / Flask-SQLAlchemy ORM"]
+        DB[("SQLite Database (instance/app.db)")]
+        Files[("Local File Storage (static/uploads/)")]
+    end
+
+    S --> UI
+    F --> UI
+    A --> UI
+    UI <--> JS
+    JS <--> Core
+    JS <--> TT
+    JS <--> EX
+
+    Core --> Auth
+    Core --> Valid
+    TT --> Auth
+    TT --> Solver
+    TT --> Valid
+    EX --> Auth
+    EX --> Valid
+
+    Core --> ORM
+    TT --> ORM
+    EX --> ORM
+    ORM <--> DB
+    Core <--> Files
+```
+
+Campus OS follows a modular three-tier web architecture:
+- **Presentation Layer:** Server-rendered Jinja2 templates styled with Bootstrap 5 and custom CSS communicate asynchronously with backend REST endpoints through modular JavaScript controllers.
+- **Application & Logic Layer:** `app.py` manages authentication, core academic CRUD endpoints, and file handling, while `timetable_routes.py` and `exam_routes.py` isolate class timetable and examination scheduling workflows. `timetable_engine.py` uses Google OR-Tools CP-SAT to solve conflict-free class schedules.
+- **Persistence Layer:** Flask-SQLAlchemy maps relational academic records to SQLite (`instance/app.db`), while uploaded study notes, assignments, student submissions, and checked exam copies are stored under `static/uploads/` with authenticated access checks.
+
+---
+
+## Data Flow Diagram (DFD)
+
+### DFD Level 0 – Context Diagram
+
+```mermaid
+flowchart LR
+    Student["Student"]
+    Faculty["Faculty"]
+    Admin["Administrator"]
+    System(("0.0 - Campus OS"))
+
+    Admin -->|"Users, classes, enrollments, timetable/exam configs, notices"| System
+    System -->|"Generated timetables, exam schedules, attendance & mark summaries"| Admin
+
+    Faculty -->|"Attendance, assignments, notes, exam marks & copies, class notices"| System
+    System -->|"Assigned classes, student submissions, timetables, exam duties, notices"| Faculty
+
+    Student -->|"Login credentials, assignment submissions"| System
+    System -->|"Attendance records, notes, marks & copies, timetables, exam schedules, notices"| Student
+```
+
+### DFD Level 1
+
+```mermaid
+flowchart TB
+    Admin["Administrator"]
+    Faculty["Faculty"]
+    Student["Student"]
+
+    P1(("1.0 Auth & Academic Structure"))
+    P2(("2.0 Attendance & Class Management"))
+    P3(("3.0 Assignments, Notes & Evaluation"))
+    P4(("4.0 Timetable & Exam Scheduling"))
+    P5(("5.0 Notices & Notifications"))
+
+    D1[("D1: Users, Depts, Rooms & Classes")]
+    D2[("D2: Attendance, Assignments & Marks")]
+    D3[("D3: Timetables & Exam Schedules")]
+    D4[("D4: Notices & Notifications")]
+    D5[("D5: Uploaded Files Storage")]
+
+    Admin -->|"Manage users, depts, rooms, classes"| P1
+    Admin -->|"Configure, edit & publish schedules"| P4
+    Admin -->|"Publish admin notices"| P5
+    Admin -.->|"View attendance & marks"| P2
+
+    Faculty -->|"Login"| P1
+    Faculty -->|"Mark attendance"| P2
+    Faculty -->|"Post assignments, notes, marks & copies"| P3
+    Faculty -->|"Publish class notices"| P5
+    P4 -->|"Assigned class & exam schedules"| Faculty
+    P5 -->|"Admin & schedule alerts"| Faculty
+
+    Student -->|"Login"| P1
+    P2 -->|"Attendance history & stats"| Student
+    Student -->|"Upload assignment submissions"| P3
+    P3 -->|"Notes, assignments, marks & copies"| Student
+    P4 -->|"Section timetable & exam schedule"| Student
+    P5 -->|"Admin, class & schedule alerts"| Student
+
+    P1 <--> D1
+    P2 <--> D1
+    P2 <--> D2
+    P3 <--> D2
+    P3 <--> D5
+    P4 <--> D1
+    P4 <--> D3
+    P4 -->|"Schedule publish/diff events"| P5
+    P3 -->|"New upload/evaluation events"| P5
+    P5 <--> D4
 ```
 
 ---
 
-## Local Installation & Setup
+## Project Folder Structure
+
+```text
+Campus-OS/
+├── app.py                              # Main Flask application, SQLAlchemy models, auth & core APIs
+├── timetable_engine.py                 # Google OR-Tools CP-SAT automatic timetable solver
+├── timetable_routes.py                 # Class timetable CRUD, editing, publishing & notifications
+├── exam_routes.py                      # Examination scheduling, overlap checks & notifications
+├── requirements.txt                    # Python package dependencies
+├── .env.example                        # Template for local environment variables
+├── .gitignore                          # Git ignore rules for local and sensitive files
+├── README.md                           # Project documentation
+├── templates/
+│   ├── base.html                       # Base layout template
+│   ├── saas_base.html                  # Shared authenticated portal layout and navigation bar
+│   ├── dashboard.html                  # Public college landing page
+│   ├── login.html                      # Role-based login page
+│   ├── admin.html                      # Administrator overview dashboard
+│   ├── admin_module.html               # Administrator management module pages
+│   ├── admin_class.html                # Administrator class workspace
+│   ├── _admin_modals.html              # Shared administrator modal forms
+│   ├── _timetable_workspace.html       # Automatic class timetable generator & editor UI
+│   ├── _exam_workspace.html            # Examination schedule management UI
+│   ├── faculty.html                    # Faculty overview dashboard
+│   ├── faculty_class.html              # Faculty class workspace
+│   ├── faculty_notices.html            # Faculty administrative notices & schedule updates
+│   ├── faculty_timetable.html          # Faculty published class timetable & exam duties
+│   ├── student.html                    # Student overview dashboard
+│   ├── student_class.html              # Student class workspace
+│   ├── student_notices.html            # Student administrative notices & schedule updates
+│   ├── student_routines.html           # Student published class timetable & exam schedule
+│   ├── 404.html                        # 404 Not Found error page
+│   └── 500.html                        # 500 Internal Server Error page
+└── static/
+    ├── css/
+    │   ├── admin.css
+    │   ├── dashboard.css
+    │   ├── faculty.css
+    │   ├── login.css
+    │   ├── saas.css
+    │   ├── student.css
+    │   ├── style.css
+    │   └── timetable.css
+    ├── js/
+    │   ├── admin.js
+    │   ├── dashboard.js
+    │   ├── exam_schedule.js
+    │   ├── faculty.js
+    │   ├── login.js
+    │   ├── notifications.js
+    │   ├── script.js
+    │   ├── student.js
+    │   └── timetable.js
+    └── images/
+        ├── campus-aerial.webp
+        ├── campus-auditorium.webp
+        ├── campus-cst-block.jpg
+        └── campus-gate.webp
+```
+
+---
+
+## Local Installation and Setup
 
 ### Prerequisites
-- Python **3.10+** (recommended for `ortools` compatibility)
-- `pip` and `git`
+- **Python 3.10 or higher** (compatible with Flask 3.1 and Google OR-Tools)
+- **pip** (bundled with Python)
+- **Git**
 
-### 1. Clone the Repository
+### Step 1: Clone the repository
 ```bash
 git clone https://github.com/deepmanna2007/Campus-OS.git
+```
+
+### Step 2: Navigate to the project directory
+```bash
 cd Campus-OS
 ```
 
-### 2. Create and Activate a Virtual Environment
-```bash
+### Step 3: Create a virtual environment
+
+**Windows (PowerShell):**
+```powershell
 python -m venv .venv
+```
 
-# Windows (PowerShell)
+**Linux / macOS:**
+```bash
+python3 -m venv .venv
+```
+
+### Step 4: Activate the virtual environment
+
+**Windows (PowerShell):**
+```powershell
 .\.venv\Scripts\Activate.ps1
+```
 
-# macOS / Linux
+**Linux / macOS:**
+```bash
 source .venv/bin/activate
 ```
 
-### 3. Install Dependencies
+### Step 5: Install dependencies
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Configure Environment Variables
-Copy `.env.example` to `.env` and replace the placeholder values with your own local settings:
+### Step 6: Configure local environment
+Create a local `.env` file in the project root by copying `.env.example`:
+
+**Windows (PowerShell):**
+```powershell
+Copy-Item .env.example .env
+```
+
+**Linux / macOS:**
 ```bash
 cp .env.example .env
 ```
 
-Example `.env`:
+Update `.env` with local values (replace `SECRET_KEY` with your own random string):
 ```env
-SECRET_KEY="replace-with-a-strong-random-secret-key"
+SECRET_KEY="replace-with-a-long-random-secret-key"
 DATABASE_URL="sqlite:///app.db"
 DEBUG=True
 ```
 
-### 5. Run the Application Locally
+- `SECRET_KEY` signs Flask user sessions (if omitted, Flask generates a temporary key on each restart).
+- `DATABASE_URL` sets the SQLAlchemy database URI and defaults to `sqlite:///app.db` inside the `instance/` directory.
+- `DEBUG` enables Flask debug mode locally when set to `True`.
+
+### Step 7: Run the application
 ```bash
 python app.py
 ```
-Visit `http://127.0.0.1:5000/` in your browser. On first run, `instance/app.db` and all required database tables are created automatically.
+
+On the first run, Campus OS automatically creates the SQLite database (`instance/app.db`) and initializes all required tables.
+
+### Step 8: Open in browser
+Open the following URL in your web browser:
+```text
+http://127.0.0.1:5000
+```
 
 ---
 
-## Deployment Configuration
+## Requirements
 
-When deploying Campus OS to a production host (such as Render, Railway, Fly.io, or a Linux VPS):
+All Python packages required by Campus OS are pinned in `requirements.txt` (including Flask, Flask-SQLAlchemy, SQLAlchemy, Google OR-Tools, python-dotenv, and Werkzeug). Install them inside your active virtual environment with:
 
-1. **Environment Variables** — Configure these in your hosting provider's dashboard (never commit `.env` to Git):
-   - `SECRET_KEY`: A long, cryptographically random string (required for stable user sessions across restarts and workers).
-   - `DATABASE_URL`: Database connection URI (e.g., PostgreSQL URI or a persistent SQLite path). Defaults to `sqlite:///app.db`.
-   - `DEBUG`: Set to `False` in production.
-
-2. **Database Initialization** — Because `app.py` calls `db.create_all()` inside `if __name__ == "__main__":`, initialize the database schema once during release/startup when running under a WSGI server:
-   ```bash
-   python -c "from app import app, db, _ensure_student_section_columns; ctx = app.app_context(); ctx.push(); db.create_all(); _ensure_student_section_columns()"
-   ```
-
-3. **Running with a Production WSGI Server** — Use a WSGI server such as Gunicorn (`pip install gunicorn`) instead of Flask's built-in development server:
-   ```bash
-   gunicorn --bind 0.0.0.0:${PORT:-5000} app:app
-   ```
-
-4. **Persistent File Storage** — Uploaded study notes, assignments, student submissions, and checked exam copies are stored under `static/uploads/` (max upload size: `16 MB`). Ensure that directory is backed by persistent storage on ephemeral cloud platforms.
+```bash
+pip install -r requirements.txt
+```
 
 ---
 
-## Security Notes
+## Running the Application
 
-- Local and sensitive files (`.env`, `.venv/`, `instance/`, `*.db`, `static/uploads/`, `__pycache__/`) are excluded from version control via `.gitignore`.
-- File downloads under `/uploads/` enforce authentication and role/enrollment/ownership authorization checks.
-- HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) and `HttpOnly` / `SameSite=Lax` session cookies are enabled by default.
+After completing the initial setup, launch Campus OS anytime from the `Campus-OS` directory by activating your virtual environment and starting the Flask server:
+
+```bash
+python app.py
+```
+
+Then navigate to `http://127.0.0.1:5000` in your browser to access the public home page and the Admin, Faculty, and Student login portals.
