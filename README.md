@@ -193,6 +193,358 @@ flowchart TB
     P5 <--> D4
 ```
 
+### DFD Level 2 – Timetable & Examination Scheduling (Process 4.0)
+
+```mermaid
+flowchart TB
+    Admin["Administrator"]
+    Faculty["Faculty"]
+    Student["Student"]
+
+    P41(("4.1 Configure Batch, Sections & Subjects"))
+    P42(("4.2 Generate Class Routine (OR-Tools)"))
+    P43(("4.3 Edit & Validate Routine Cells"))
+    P44(("4.4 Create & Validate Exam Schedule"))
+    P45(("4.5 Publish Schedules & Dispatch Alerts"))
+    P46(("4.6 Serve Role-Scoped Schedules"))
+
+    D1[("D1: Faculty, Students & Rooms")]
+    D3A[("D3a: TimetableConfig & Entries")]
+    D3B[("D3b: ExamScheduleBatch & ExamRoutine")]
+    D4[("D4: Timetable & User Notifications")]
+
+    Admin -->|"Batch params, periods, lectures/week"| P41
+    P41 -->|"Save config & subject rows"| D3A
+
+    Admin -->|"Trigger automatic generation"| P42
+    D1 -->|"Faculty & room constraints"| P42
+    D3A -->|"Config & subjects"| P42
+    P42 -->|"Conflict-free entries"| D3A
+
+    Admin -->|"Edit slot faculty, room or timing"| P43
+    D3A <-->|"Check clashes & save diff"| P43
+    P43 -->|"Slot change summary"| P45
+
+    Admin -->|"Add or edit exam papers & invigilators"| P44
+    D1 -->|"Faculty & room list"| P44
+    D3B <-->|"Exact time-overlap validation & save"| P44
+    P44 -->|"Exam change summary"| P45
+
+    Admin -->|"Publish timetable or exam batch"| P45
+    D1 -->|"Target section students & assigned faculty"| P45
+    P45 -->|"Update Published status"| D3A
+    P45 -->|"Update Published status"| D3B
+    P45 -->|"Store targeted notifications"| D4
+
+    D3A -->|"Published section grid"| P46
+    D3B -->|"Published exam schedule"| P46
+    P46 -->|"Assigned timetables & exam duties"| Faculty
+    P46 -->|"Section timetable & year exam schedule"| Student
+    D4 -->|"Unread schedule updates"| Faculty
+    D4 -->|"Unread schedule updates"| Student
+```
+
+---
+
+## Entity-Relationship (ER) Diagram
+
+```mermaid
+erDiagram
+    DEPARTMENT ||--o{ CLASSROOM : contains
+    FACULTY ||--o{ DEPARTMENT : heads
+    FACULTY ||--o{ COLLEGE_CLASS : teaches
+    COLLEGE_CLASS ||--o{ CLASS_STUDENT : enrolls
+    STUDENT ||--o{ CLASS_STUDENT : joins
+
+    COLLEGE_CLASS ||--o{ ATTENDANCE : tracks
+    STUDENT ||--o{ ATTENDANCE : has
+
+    COLLEGE_CLASS ||--o{ ASSIGNMENT : includes
+    FACULTY ||--o{ ASSIGNMENT : creates
+    ASSIGNMENT ||--o{ ASSIGNMENT_SUBMISSION : receives
+    STUDENT ||--o{ ASSIGNMENT_SUBMISSION : submits
+
+    COLLEGE_CLASS ||--o{ STUDY_NOTE : provides
+    FACULTY ||--o{ STUDY_NOTE : uploads
+
+    COLLEGE_CLASS ||--o{ CLASS_EXAM : defines
+    FACULTY ||--o{ CLASS_EXAM : configures
+    COLLEGE_CLASS ||--o{ EXAM_MARK : records
+    STUDENT ||--o{ EXAM_MARK : earns
+    FACULTY ||--o{ EXAM_MARK : evaluates
+
+    COLLEGE_CLASS ||--o{ NOTICE : scopes
+    FACULTY ||--o{ NOTICE : posts
+
+    TIMETABLE_CONFIG ||--o{ TIMETABLE_ENTRY : generates
+    COLLEGE_CLASS ||--o{ TIMETABLE_ENTRY : links
+    FACULTY ||--o{ TIMETABLE_ENTRY : instructs
+
+    EXAM_SCHEDULE_BATCH ||--o{ EXAM_ROUTINE : contains
+    COLLEGE_CLASS ||--o{ EXAM_ROUTINE : associates
+
+    DEPARTMENT {
+        int id PK
+        string code
+        string name
+        int hod_id FK
+    }
+
+    CLASSROOM {
+        int id PK
+        string room_number
+        string room_type
+        int capacity
+        int department_id FK
+    }
+
+    FACULTY {
+        int id PK
+        string name
+        string email
+        string department
+        string designation
+    }
+
+    STUDENT {
+        int id PK
+        string name
+        string email
+        string department
+        string academic_year
+        int year
+        int semester
+        string section
+    }
+
+    COLLEGE_CLASS {
+        int id PK
+        string class_code
+        string class_name
+        string department
+        int semester
+        int faculty_id FK
+    }
+
+    CLASS_STUDENT {
+        int id PK
+        int class_id FK
+        int student_id FK
+    }
+
+    ATTENDANCE {
+        int id PK
+        int class_id FK
+        int student_id FK
+        string date
+        string status
+    }
+
+    ASSIGNMENT {
+        int id PK
+        int class_id FK
+        int faculty_id FK
+        string title
+        string due_date
+    }
+
+    ASSIGNMENT_SUBMISSION {
+        int id PK
+        int assignment_id FK
+        int student_id FK
+        string file_path
+        string submitted_at
+    }
+
+    STUDY_NOTE {
+        int id PK
+        int class_id FK
+        int faculty_id FK
+        string title
+        string file_path
+    }
+
+    CLASS_EXAM {
+        int id PK
+        int class_id FK
+        int faculty_id FK
+        string exam_name
+        float max_marks
+    }
+
+    EXAM_MARK {
+        int id PK
+        int class_id FK
+        int student_id FK
+        int faculty_id FK
+        string exam_name
+        float marks_obtained
+        float max_marks
+    }
+
+    NOTICE {
+        int id PK
+        string title
+        string target_audience
+        int class_id FK
+        int faculty_id FK
+    }
+
+    TIMETABLE_CONFIG {
+        int id PK
+        string title
+        string academic_year
+        string branch
+        int year
+        int semester
+        string status
+    }
+
+    TIMETABLE_ENTRY {
+        int id PK
+        int config_id FK
+        int class_id FK
+        int faculty_id FK
+        string section_code
+        string day_of_week
+        int period_number
+        string room_no
+    }
+
+    EXAM_SCHEDULE_BATCH {
+        int id PK
+        string title
+        string academic_year
+        string branch
+        int year
+        int semester
+        string status
+    }
+
+    EXAM_ROUTINE {
+        int id PK
+        int batch_id FK
+        int class_id FK
+        string subject
+        string exam_date
+        string start_time
+        string end_time
+        string room_no
+    }
+```
+
+The schema models core institutional entities (`Department`, `Classroom`, `Faculty`, `Student`, `CollegeClass`) alongside class-level academic tables (`Attendance`, `Assignment`, `AssignmentSubmission`, `StudyNote`, `ClassExam`, `ExamMark`, `Notice`) and scheduling tables (`TimetableConfig`, `TimetableEntry`, `ExamScheduleBatch`, `ExamRoutine`). Additional notification tables (`TimetableNotification`, `UserNotification`) store role-scoped read/unread alerts.
+
+---
+
+## UML Diagrams
+
+### Use Case Diagram
+
+```mermaid
+flowchart LR
+    Admin["Administrator"]
+    Faculty["Faculty"]
+    Student["Student"]
+
+    subgraph System["Campus OS"]
+        UC_Auth(["Authenticate by Role"])
+
+        UC_Users(["Manage Students, Faculty, Depts & Rooms"])
+        UC_Classes(["Manage Classes & Enrollments"])
+        UC_TTGen(["Generate & Edit Class Timetables"])
+        UC_ExamSched(["Create & Publish Exam Schedules"])
+        UC_AdminNotice(["Publish Official Admin Notices"])
+        UC_Records(["View Attendance & Exam Mark Records"])
+
+        UC_Attend(["Record Daily Class Attendance"])
+        UC_Assign(["Manage Assignments & Review Submissions"])
+        UC_Notes(["Upload Study Notes"])
+        UC_Marks(["Configure Exams & Evaluate Marks / Copies"])
+        UC_ClassNotice(["Post Class-Specific Notices"])
+        UC_FacSched(["View Assigned Timetables & Exam Duties"])
+
+        UC_StuAttend(["View Attendance & Percentages"])
+        UC_Submit(["Download & Submit Assignments"])
+        UC_StuNotes(["Download Study Notes"])
+        UC_StuMarks(["View Exam Marks & Checked Copies"])
+        UC_StuSched(["View Section Timetable & Exam Schedule"])
+        UC_StuNotice(["View Admin & Class Notices"])
+    end
+
+    Admin --- UC_Auth
+    Admin --- UC_Users
+    Admin --- UC_Classes
+    Admin --- UC_TTGen
+    Admin --- UC_ExamSched
+    Admin --- UC_AdminNotice
+    Admin --- UC_Records
+
+    Faculty --- UC_Auth
+    Faculty --- UC_Attend
+    Faculty --- UC_Assign
+    Faculty --- UC_Notes
+    Faculty --- UC_Marks
+    Faculty --- UC_ClassNotice
+    Faculty --- UC_FacSched
+
+    Student --- UC_Auth
+    Student --- UC_StuAttend
+    Student --- UC_Submit
+    Student --- UC_StuNotes
+    Student --- UC_StuMarks
+    Student --- UC_StuSched
+    Student --- UC_StuNotice
+```
+
+### Sequence Diagram – Timetable Generation, Publishing & Update Notification
+
+```mermaid
+sequenceDiagram
+    actor Admin as Administrator
+    participant UI as Admin Timetable UI
+    participant Flask as Flask Backend (timetable_routes.py)
+    participant Solver as OR-Tools CP-SAT (timetable_engine.py)
+    participant DB as SQLite Database
+    actor Faculty as Assigned Faculty
+    actor Student as Section Student
+
+    Admin->>UI: Configure academic year, sections, periods & subjects
+    UI->>Flask: POST /api/admin/timetable/configs
+    Flask->>DB: Save TimetableConfig & subject assignments
+    DB-->>Flask: Config ID
+    Flask-->>UI: Configuration saved
+
+    UI->>Flask: POST /api/admin/timetable/configs/{id}/generate
+    Flask->>DB: Load config, sections, faculty & rooms
+    Flask->>Solver: Solve multi-section conflict-free schedule
+    Solver-->>Flask: Validated weekly slot assignments
+    Flask->>DB: Store TimetableEntry rows
+    Flask-->>UI: Render box-grid timetable
+
+    Admin->>UI: Click Publish Timetable
+    UI->>Flask: POST /api/admin/timetable/configs/{id}/publish
+    Flask->>DB: Mark entries Published & resolve section students + assigned faculty
+    Flask->>DB: Insert targeted TimetableNotification & UserNotification records
+    Flask-->>UI: Published confirmation
+
+    Faculty->>Flask: GET /api/faculty/structured-timetable & /api/faculty/admin-notices
+    Flask->>DB: Query assigned sections & unread faculty notices
+    DB-->>Flask: Assigned routine & publish notice
+    Flask-->>Faculty: Display class timetable & notice card
+
+    Student->>Flask: GET /api/student/timetable & /api/student/admin-notices
+    Flask->>DB: Query student's section routine & unread section notices
+    DB-->>Flask: Section routine & publish notice
+    Flask-->>Student: Display section timetable & notice card
+
+    Admin->>UI: Edit a published slot (room, timing or faculty)
+    UI->>Flask: PUT /api/admin/timetable/entries/{entry_id}
+    Flask->>DB: Validate room/faculty conflicts & save change
+    Flask->>DB: Create change-only diff notifications for affected students & faculty
+    Flask-->>UI: Changes saved
+```
+
 ---
 
 ## Project Folder Structure
