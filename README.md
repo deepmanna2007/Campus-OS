@@ -199,35 +199,35 @@ flowchart TB
 
 ```text
 Campus-OS/
-├── app.py                              # Main Flask application, SQLAlchemy models, auth & core APIs
-├── timetable_engine.py                 # Google OR-Tools CP-SAT automatic timetable solver
-├── timetable_routes.py                 # Class timetable CRUD, editing, publishing & notifications
-├── exam_routes.py                      # Examination scheduling, overlap checks & notifications
-├── requirements.txt                    # Python package dependencies
-├── .env.example                        # Template for local environment variables
-├── .gitignore                          # Git ignore rules for local and sensitive files
-├── README.md                           # Project documentation
+├── app.py
+├── timetable_engine.py
+├── timetable_routes.py
+├── exam_routes.py
+├── requirements.txt
+├── .env.example
+├── .gitignore
+├── README.md
 ├── templates/
-│   ├── base.html                       # Base layout template
-│   ├── saas_base.html                  # Shared authenticated portal layout and navigation bar
-│   ├── dashboard.html                  # Public college landing page
-│   ├── login.html                      # Role-based login page
-│   ├── admin.html                      # Administrator overview dashboard
-│   ├── admin_module.html               # Administrator management module pages
-│   ├── admin_class.html                # Administrator class workspace
-│   ├── _admin_modals.html              # Shared administrator modal forms
-│   ├── _timetable_workspace.html       # Automatic class timetable generator & editor UI
-│   ├── _exam_workspace.html            # Examination schedule management UI
-│   ├── faculty.html                    # Faculty overview dashboard
-│   ├── faculty_class.html              # Faculty class workspace
-│   ├── faculty_notices.html            # Faculty administrative notices & schedule updates
-│   ├── faculty_timetable.html          # Faculty published class timetable & exam duties
-│   ├── student.html                    # Student overview dashboard
-│   ├── student_class.html              # Student class workspace
-│   ├── student_notices.html            # Student administrative notices & schedule updates
-│   ├── student_routines.html           # Student published class timetable & exam schedule
-│   ├── 404.html                        # 404 Not Found error page
-│   └── 500.html                        # 500 Internal Server Error page
+│   ├── base.html
+│   ├── saas_base.html
+│   ├── dashboard.html
+│   ├── login.html
+│   ├── admin.html
+│   ├── admin_module.html
+│   ├── admin_class.html
+│   ├── _admin_modals.html
+│   ├── _timetable_workspace.html
+│   ├── _exam_workspace.html
+│   ├── faculty.html
+│   ├── faculty_class.html
+│   ├── faculty_notices.html
+│   ├── faculty_timetable.html
+│   ├── student.html
+│   ├── student_class.html
+│   ├── student_notices.html
+│   ├── student_routines.html
+│   ├── 404.html
+│   └── 500.html
 └── static/
     ├── css/
     │   ├── admin.css
